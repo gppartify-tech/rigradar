@@ -258,6 +258,8 @@ class BaseScraper:
     color: str = "#64748b"
     # our category slug -> list of store-specific locations (URL paths / collection handles)
     categories: dict[str, list[str]] = {}
+    # Set by scrape_location() when the page limit cut a list short.
+    truncated: bool = False
 
     def scrape(self, browser: PoliteBrowser, only: list[str] | None = None) -> ScrapeResult:
         result = ScrapeResult()
@@ -266,6 +268,7 @@ class BaseScraper:
             if only and category not in only:
                 continue
             ok = True
+            self.truncated = False
             for location in locations:
                 try:
                     items = self.scrape_location(browser, category, location)
@@ -284,7 +287,10 @@ class BaseScraper:
                     if item.store_sku not in seen:  # same product listed in two categories
                         seen.add(item.store_sku)
                         result.items.append(item)
-            if ok:
+            if self.truncated:
+                # The rest of the list was not read, so "not seen" must not mean "no longer sold".
+                log.warning("[%s] %s: stopped at the page limit (SCRAPER_MAX_PAGES_PER_CATEGORY)", self.slug, category)
+            elif ok:
                 result.completed_categories.add(category)
             log.info("[%s] %s: %d items so far", self.slug, category, len(result.items))
         result.pages_fetched = browser.pages_fetched

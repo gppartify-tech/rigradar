@@ -21,7 +21,9 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from app.constants import ACCESSORY_SLUGS
 from app.data.specs_db import CHIPSET_SOCKET, CPUS, DDR4_ONLY_SOCKETS, DDR5_ONLY_SOCKETS, GPUS
+from app.scraping.accessories import UNIDENTIFIED, detect_accessory_brand, model_tokens, parse_accessory
 
 # --------------------------------------------------------------------------- brands
 _BRANDS: list[tuple[str, str]] = [
@@ -329,13 +331,16 @@ def _parse_motherboard(title: str, specs: dict, flags: set[str]) -> str | None:
     if socket:
         specs["socket"] = socket
 
-    if re.search(r"\bddr4\b|(?<![a-z0-9])d4(?![a-z0-9])", low):
-        specs["memory_type"] = "DDR4"
-        flags.add("ddr4")
-    elif re.search(r"\bddr5\b|(?<![a-z0-9])d5(?![a-z0-9])", low) or socket in DDR5_ONLY_SOCKETS:
+    # The socket decides first: stores do write "B840 ... DDR4 ... AM5", which cannot exist.
+    if socket in DDR5_ONLY_SOCKETS:
         specs["memory_type"] = "DDR5"
     elif socket in DDR4_ONLY_SOCKETS:
         specs["memory_type"] = "DDR4"
+    elif re.search(r"\bddr4\b|(?<![a-z0-9])d4(?![a-z0-9])", low):
+        specs["memory_type"] = "DDR4"
+        flags.add("ddr4")
+    elif re.search(r"\bddr5\b|(?<![a-z0-9])d5(?![a-z0-9])", low):
+        specs["memory_type"] = "DDR5"
 
     if re.search(r"e-?atx", low):
         form = "E-ATX"
@@ -537,8 +542,39 @@ def _parse_cooler(title: str, specs: dict) -> str | None:
 _COLOR = re.compile(r"\b(white|pink|silver|ice|snow)\b", re.I)
 
 
+def _parse_accessory_part(clean: str, category: str, brand_hint: str | None) -> ParsedPart | None:
+    """Monitors, mice, keyboards and headsets (rules in accessories.py)."""
+    brand = detect_accessory_brand(clean) or detect_brand(clean, category)
+    if brand is None and brand_hint and not re.search(r"igeek|megastore|generic|other", brand_hint, re.I):
+        brand = detect_accessory_brand(brand_hint) or normalize_brand(brand_hint) or brand_hint.strip().title()[:60]
+    found = parse_accessory(clean, category, brand)
+    if found is None:
+        return None
+    name = display_name(clean)
+    color = found.specs.get("color")
+    if color and color != "Black" and not all(c.lower() in name.lower() for c in color.split("/")):
+        name = f"{name} ({color})"
+    if brand and brand.lower() not in name.lower():
+        name = f"{brand} {name}"
+
+    if category == "monitor":  # "Samsung Essential G3" alone is not a useful name: add the code and the size
+        code, size = found.identity.split("|")[0], found.specs.get("size_in")
+        if not code.isdigit() and code.split("-")[0] not in name.lower():
+            name = f"{name} {code.upper()}"
+        if size and not re.search(rf"(?<!\d){size}|(?<!\d){size - 1}\.\d|(?<!\d){size}\.\d", name):
+            name = f'{name} {size}"'
+    # Without a brand ("USB Flexible Keyboard") nothing proves that two listings are the same product.
+    text = found.model_text if brand else UNIDENTIFIED
+    words, codes = model_tokens(text, brand) if text else (set(), set())
+    key = f"{category}|{(brand or '?').lower()}|{found.identity}"
+    return ParsedPart(category, brand, name[:300], key[:200], " ".join(sorted(words)), frozenset(codes),
+                      frozenset(found.flags), found.specs)
+
+
 def parse_part(title: str, category: str, brand_hint: str | None = None) -> ParsedPart | None:
     clean = tidy(title)
+    if category in ACCESSORY_SLUGS:
+        return _parse_accessory_part(clean, category, brand_hint)
     specs: dict = {}
     flags: set[str] = set()
     brand = detect_brand(clean, category) or normalize_brand(brand_hint)

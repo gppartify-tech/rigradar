@@ -19,7 +19,7 @@ from collections.abc import Callable
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.constants import CATEGORIES
+from app.constants import PART_CATEGORIES
 from app.models import Product
 from app.schemas import RecommendIn, RecommendOut
 from app.services.compatibility import build_report, estimate_wattage, recommended_psu_watts
@@ -35,12 +35,14 @@ ALLOCATIONS: dict[str, dict[str, float]] = {
 CPU_WEIGHTS = {"gaming": (.85, .15), "streaming": (.55, .45), "creator": (.3, .7), "workstation": (.1, .9), "office": (.5, .5)}
 UPGRADE_ORDER = {
     "gaming": ["gpu", "cpu"], "streaming": ["gpu", "cpu"], "creator": ["cpu", "gpu", "ram"],
-    "workstation": ["cpu", "ram", "gpu"], "office": ["cpu", "storage"],
+    "workstation": ["cpu", "ram", "gpu"], "office": ["cpu", "ram", "storage"],
 }
 USE_CASE_LABEL = {"gaming": "gaming", "streaming": "gaming + streaming", "creator": "content creation",
                   "workstation": "workstation tasks", "office": "office / study"}
 # In gaming builds the CPU should not cost more than this share of the graphics card.
 CPU_PRICE_VS_GPU = {"gaming": 0.6, "streaming": 0.85}
+# Browsers and Office documents gain nothing from a 800 JOD processor.
+OFFICE_CPU_MAX_PRICE = 330
 # A "gaming" PC with a GT 610 is not a gaming PC: below these GPU scores we would rather go over budget.
 MIN_GPU_SCORE = {"gaming": 9, "streaming": 9, "creator": 6, "workstation": 6, "office": 0}
 # Power supplies are the part where no-name brands are risky (they can take other parts with them).
@@ -72,8 +74,10 @@ class Recommender:
         self.db, self.req = db, req
         self.budget = float(req.budget)
         self.use = req.use_case
-        default = [c for c in CATEGORIES if not (c == "gpu" and self.use == "office")]
-        self.include = [c for c in CATEGORIES if c in (req.include or default)]
+        default = [c for c in PART_CATEGORIES if not (c == "gpu" and self.use == "office")]
+        self.owned = set(req.owned)
+        self.include = [c for c in PART_CATEGORIES if c in (req.include or default) and c not in self.owned]
+        self.platform: str | None = None  # when set, only CPUs of this socket are considered
         alloc = dict(ALLOCATIONS[self.use])
         if "gpu" in self.include and "gpu" not in alloc:
             alloc["gpu"] = .25
@@ -84,6 +88,7 @@ class Recommender:
         share = sum(alloc[c] for c in self.include) or 1
         self.alloc = {c: alloc[c] / share for c in self.include}
         self.cands = self._load()
+        self.pin_notes = [self._pin("gpu", "chip", req.gpu_model), self._pin("cpu", "model", req.cpu_model)]
         self.picks: dict[str, Product] = {}
         self.notes: list[str] = []
 
@@ -98,6 +103,16 @@ class Recommender:
         for p in self.db.scalars(stmt):
             out[p.category].append(p)
         return out
+
+    def _pin(self, category: str, spec: str, wanted: str | None) -> str | None:
+        """Keep only the model the user insists on. Returns a note when it is not in stock."""
+        if not wanted or category not in self.include:
+            return None
+        same = [p for p in self.cands[category] if str(p.specs.get(spec, "")).lower() == wanted.strip().lower()]
+        if not same:
+            return f"The {wanted} is not in stock right now, so this build uses the closest fit instead."
+        self.cands[category] = same
+        return None
 
     def cap(self, category: str) -> float:
         return self.budget * self.alloc.get(category, 0)
@@ -116,17 +131,19 @@ class Recommender:
     # -------------------------------------------------------------- candidate filters
     def gpus(self) -> list[Product]:
         brand = self.req.gpu_brand
-        floor = MIN_GPU_SCORE[self.use]
+        floor = 0 if self.req.gpu_model else MIN_GPU_SCORE[self.use]
         return [p for p in self.cands["gpu"] if (p.specs.get("score") or 0) >= floor and p.specs.get("score") is not None
                 and (brand == "any" or p.specs.get("chip_maker") == brand)]
 
     def cpus(self, socket: str | None = None) -> list[Product]:
         brand = self.req.cpu_brand
-        needs_igpu = "gpu" not in self.include
+        needs_igpu = "gpu" not in self.include and "gpu" not in self.owned
+        socket = socket or self.platform
         return [p for p in self.cands["cpu"]
                 if p.specs.get("socket") and p.specs.get("gaming_score") is not None
                 and (brand == "any" or (p.brand or "").lower() == brand)
                 and (not needs_igpu or p.specs.get("igpu"))
+                and (self.use != "office" or _price(p) <= OFFICE_CPU_MAX_PRICE)
                 and (socket is None or p.specs["socket"] == socket)]
 
     # -------------------------------------------------------------- pickers
@@ -177,7 +194,7 @@ class Recommender:
             dual = [k for k in exact if (k.specs.get("modules") or 1) >= 2] or exact
             fast = [k for k in dual if (k.specs.get("speed_mhz") or 0) >= preferred_speed] or dual
             choice = _cheapest(fast)
-            if choice and (_price(choice) <= cap * 1.5 or want <= 16):
+            if choice and (_price(choice) <= max(cap * 1.5, 0.17 * self.budget) or want <= 16):
                 return choice
         return _cheapest(kits)
 
@@ -240,7 +257,7 @@ class Recommender:
             self._set("storage", self.pick_storage(self.cap("storage"), self.storage_target_gb()))
         if "psu" in self.include:
             core = {k: v for k, v in (("cpu", cpu), ("gpu", gpu)) if v is not None}
-            self._set("psu", self.pick_psu(recommended_psu_watts(estimate_wattage(core))))
+            self._set("psu", self.pick_psu(recommended_psu_watts(estimate_wattage(core, self.owned))))
         if "case" in self.include:
             self._set("case", self.pick_case(board, self.cap("case")))
         if "cooler" in self.include:
@@ -257,9 +274,22 @@ class Recommender:
 
     def refresh_psu(self) -> None:
         if "psu" in self.include and "psu" in self.picks:
-            need = recommended_psu_watts(estimate_wattage(self.picks))
+            need = recommended_psu_watts(estimate_wattage(self.picks, self.owned))
             if (self.picks["psu"].specs.get("wattage") or 0) < need:
                 self._set("psu", self.pick_psu(need))
+
+    def cheapest_board(self) -> Product | None:
+        """The board that is cheapest together with the memory it needs."""
+        cpu = self.picks.get("cpu")
+        boards = [b for b in self.cands["motherboard"] if cpu is None or b.specs.get("socket") == cpu.specs.get("socket")]
+        if "ram" not in self.picks:
+            return _cheapest(boards)
+        ram_cost: dict[str | None, float] = {}
+        for kind in {b.specs.get("memory_type") for b in boards}:
+            kits = [k for k in self.cands["ram"] if kind is None or k.specs.get("memory_type") == kind]
+            kits = [k for k in kits if (k.specs.get("capacity_gb") or 0) >= 16] or kits
+            ram_cost[kind] = min(map(_price, kits), default=float("inf"))
+        return min(boards, key=lambda b: _price(b) + ram_cost[b.specs.get("memory_type")], default=None)
 
     def downgrade(self) -> bool:
         """One cheapening step. Returns False when nothing can get cheaper."""
@@ -271,21 +301,27 @@ class Recommender:
             ("cooler", lambda: self.pick_cooler(cpu)),  # cheapest cooler that can still handle the CPU
             ("storage", lambda: self.pick_storage(0, 500)),
             ("ram", lambda: self.pick_ram(self.picks.get("motherboard"), cpu, 0, 16)),
-            ("motherboard", lambda: _cheapest([b for b in self.cands["motherboard"] if cpu is None
-                                                or b.specs.get("socket") == cpu.specs.get("socket")])),
-            ("psu", lambda: self.pick_psu(recommended_psu_watts(estimate_wattage(self.picks)))),
+            ("motherboard", self.cheapest_board),
+            ("psu", lambda: self.pick_psu(recommended_psu_watts(estimate_wattage(self.picks, self.owned)))),
         ]
         for category, cheaper in steps:
             current = self.picks.get(category)
             if current is None:
                 continue
             alt = cheaper()
-            if alt is not None and _price(alt) < _price(current) - 0.5:
-                if category == "motherboard":  # a cheaper board may need different RAM
-                    self._set(category, alt)
-                    self._set("ram", self.pick_ram(alt, cpu, 0, (self.picks.get("ram") or alt).specs.get("capacity_gb") or 16))
-                else:
-                    self._set(category, alt)
+            if alt is None:
+                continue
+            if category == "motherboard":  # a DDR4 board can cost more and still be cheaper with its RAM
+                before = self.total()
+                backup = dict(self.picks)
+                self._set(category, alt)
+                if "ram" in self.picks:
+                    self._set("ram", self.pick_ram(alt, cpu, 0, 16))
+                if self.total() < before - 0.5:
+                    return True
+                self.picks = backup
+            elif _price(alt) < _price(current) - 0.5:
+                self._set(category, alt)
                 return True
         # finally step the big parts down - the LESS important one first
         # (for gaming the CPU gives up money before the graphics card does)
@@ -325,6 +361,8 @@ class Recommender:
                     better = [p for p in better if _price(p) <= ceiling]
                 alt = max(better, key=lambda p: (metric(p), -_price(p))) if better else None
             elif category == "ram":
+                if self.use == "office" and (current.specs.get("capacity_gb") or 0) >= 32:
+                    continue
                 want = (current.specs.get("capacity_gb") or 16) * 2
                 alt = self.pick_ram(self.picks.get("motherboard"), self.picks.get("cpu"), _price(current) + left, want)
                 if alt is not None and (alt.specs.get("capacity_gb") or 0) <= (current.specs.get("capacity_gb") or 0):
@@ -344,7 +382,9 @@ class Recommender:
             self.picks = backup  # PSU upgrade pushed us over budget -> undo
         return False
 
-    def run(self) -> RecommendOut:
+    def solve(self, platform: str | None = None) -> dict[str, Product]:
+        """One complete attempt; `platform` limits it to one CPU socket."""
+        self.platform, self.picks, self.notes = platform, {}, [n for n in self.pin_notes if n]
         if "gpu" in self.include:
             gpus = self.gpus()
             self._set("gpu", _best_under(gpus, self.gpu_metric, self.cap("gpu")) or _cheapest(gpus))
@@ -361,11 +401,36 @@ class Recommender:
         for _ in range(12):
             if not self.upgrade():
                 break
+        return self.picks
 
-        report = build_report(self.picks, self._reasons())
+    def quality(self, picks: dict[str, Product]) -> float:
+        """How good a build is for the use case (only used to compare complete attempts)."""
+        cpu = self.cpu_metric(picks["cpu"]) if "cpu" in picks else 0
+        gpu = self.gpu_metric(picks["gpu"]) if "gpu" in picks else 0
+        return gpu * 2 + cpu if self.use in ("gaming", "streaming") else gpu + cpu
+
+    def run(self) -> RecommendOut:
+        picks = self.solve()
+        if self.total() > self.budget and "cpu" in self.include:
+            # The first CPU decides the socket, and with it the price of the motherboard and the RAM
+            # (DDR4 platforms are much cheaper). Over budget? Try every other platform as well.
+            attempts = [(picks, self.notes)]
+            for socket in sorted({p.specs["socket"] for p in self.cpus()}):
+                attempts.append((self.solve(socket), self.notes))
+
+            def cost(attempt) -> float:
+                return sum(_price(p) for p in attempt[0].values())
+
+            complete = max(len(a[0]) for a in attempts)
+            attempts = [a for a in attempts if len(a[0]) == complete]
+            affordable = [a for a in attempts if cost(a) <= self.budget]
+            self.picks, self.notes = (max(affordable, key=lambda a: self.quality(a[0])) if affordable
+                                      else min(attempts, key=cost))
+
+        report = build_report(self.picks, self._reasons(), self.owned)
         total = report.total_price
         label = USE_CASE_LABEL[self.use]
-        split = ", ".join(f"{CATEGORIES[c]['singular']} {round(self.alloc[c] * 100)}%"
+        split = ", ".join(f"{PART_CATEGORIES[c]['singular']} {round(self.alloc[c] * 100)}%"
                           for c in sorted(self.alloc, key=lambda c: -self.alloc[c])[:3])
         notes = [f"Budget split for {label}: {split} (the rest goes to the supporting parts)."] + self.notes
         if total > self.budget:
@@ -373,8 +438,10 @@ class Recommender:
                          f"{self.budget:.0f} JOD budget. Consider used parts from the marketplace or a higher budget.")
         elif self.budget - total >= 15:
             notes.append(f"{self.budget - total:.0f} JOD left over - keep it, or put it towards a better "
-                         f"{CATEGORIES[UPGRADE_ORDER[self.use][0]]['singular'].lower()} later.")
-        missing = [CATEGORIES[c]["singular"] for c in self.include if c not in self.picks]
+                         f"{PART_CATEGORIES[UPGRADE_ORDER[self.use][0]]['singular'].lower()} later.")
+        if "gpu" in self.owned and "psu" in self.picks:
+            notes.append("The power supply is sized for a graphics card of about 200 W - check what yours needs.")
+        missing = [PART_CATEGORIES[c]["singular"] for c in self.include if c not in self.picks]
         if missing:
             notes.append("Couldn't find an in-stock " + ", ".join(missing) + " - check back after the next price update.")
         notes.append("Prices are the lowest in-stock prices from the latest store check; confirm on the store before buying.")
@@ -410,7 +477,7 @@ class Recommender:
         if psu := p.get("psu"):
             s = psu.specs
             r["psu"] = (f"{s.get('wattage')} W {s.get('efficiency', '')} - covers the estimated "
-                        f"{estimate_wattage(p)} W load with headroom.").replace("  ", " ")
+                        f"{estimate_wattage(p, self.owned)} W load with headroom.").replace("  ", " ")
         if case := p.get("case"):
             r["case"] = f"{case.specs.get('form_factor', 'Tower')} case that fits the motherboard."
         if cooler := p.get("cooler"):

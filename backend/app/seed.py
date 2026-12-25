@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.constants import CATEGORY_SLUGS
 from app.models import Offer, PriceHistory, Product, Store, User
 from app.scraping.runner import ensure_stores
 from app.security import hash_password
@@ -88,11 +89,16 @@ def _dt(value: str | None) -> datetime | None:
 
 
 def import_snapshot(db: Session, path: Path = SNAPSHOT_PATH) -> dict:
-    """Load the snapshot into an EMPTY catalog (no-op when products already exist)."""
-    if db.scalar(select(func.count(Product.id))):
-        return {"skipped": "catalog is not empty"}
+    """Load the snapshot, but only the categories that have no products yet.
+
+    An empty database gets everything. A database that was filled before a new category was added
+    (monitors, mice...) only gets that category; live prices already in it are never touched.
+    """
     if not path.exists():
         return {"skipped": f"{path} not found"}
+    filled = set(db.scalars(select(Product.category).distinct()))
+    if filled >= set(CATEGORY_SLUGS):
+        return {"skipped": "every category already has products"}
     with gzip.open(path, "rt", encoding="utf-8") as fh:
         data = json.load(fh)
 
@@ -100,10 +106,15 @@ def import_snapshot(db: Session, path: Path = SNAPSHOT_PATH) -> dict:
 
     stores = ensure_stores(db)
     for s in data["stores"]:
-        if s["slug"] in stores:
+        if s["slug"] in stores and not filled:
             stores[s["slug"]].last_scraped_at = _dt(s["last_scraped_at"])
+    known = set(db.execute(select(Store.slug, Offer.store_sku).join(Offer, Offer.store_id == Store.id)).tuples())
+    offers = [o for o in data["offers"] if o["store"] in stores and (o["store"], o["store_sku"]) not in known]
+    with_offers = {o["product_id"] for o in offers}
     product_ids: dict[int, int] = {}
     for p in data["products"]:
+        if p["category"] in filled or p["id"] not in with_offers:
+            continue
         product = Product(
             category=p["category"], brand=p["brand"], name=p["name"], match_key=p["match_key"],
             specs=p["specs"], image_url=p["image_url"], created_at=_dt(p["created_at"]),
@@ -113,8 +124,8 @@ def import_snapshot(db: Session, path: Path = SNAPSHOT_PATH) -> dict:
         db.flush()
         product_ids[p["id"]] = product.id
     offer_ids: dict[int, int] = {}
-    for o in data["offers"]:
-        if o["store"] not in stores:
+    for o in offers:
+        if o["product_id"] not in product_ids:
             continue
         offer = Offer(
             product_id=product_ids[o["product_id"]], store_id=stores[o["store"]].id,
@@ -129,14 +140,15 @@ def import_snapshot(db: Session, path: Path = SNAPSHOT_PATH) -> dict:
         db.add(offer)
         db.flush()
         offer_ids[o["id"]] = offer.id
-    db.add_all(
+    history = [
         PriceHistory(offer_id=offer_ids[h[0]], price=Decimal(h[1]) if h[1] else None, in_stock=h[2],
                      recorded_at=_dt(h[3]))
         for h in data["history"] if h[0] in offer_ids
-    )
+    ]
+    db.add_all(history)
     db.flush()
     refresh_products(db, set(product_ids.values()))
-    return {"products": len(product_ids), "offers": len(offer_ids), "history": len(data["history"])}
+    return {"products": len(product_ids), "offers": len(offer_ids), "history": len(history)}
 
 
 DEMO_PASSWORD = "demo12345"
@@ -186,6 +198,55 @@ def seed_demo_users(db: Session) -> dict:
     return {"users": len(DEMO_USERS), "listings": created, "password": DEMO_PASSWORD}
 
 
+# (username, shop name, description, address, items: title, category, condition, price, catalog search)
+DEMO_SHOPS = [
+    ("omar", "Omar's PC Corner", "Tested used parts and new accessories in Zarqa. Every item can be checked at the shop "
+     "before you pay, and used parts come with a 14-day return.", "Zarqa, New Zarqa, 36th Street", [
+        ("Logitech G502 HERO gaming mouse", "mouse", "new", 32, "logitech g502", "Sealed box, 2-year agent warranty."),
+        ("Redragon K617 Fizz 60% mechanical keyboard", "keyboard", "new", 19, "redragon k617", "Red switches, RGB. New, sealed."),
+        ("24 inch 180Hz gaming monitor", "monitor", "like_new", 75, "24gs50f", "Display unit used for one month. No dead pixels."),
+        ("HyperX Cloud gaming headset", "headset", "good", 30, "hyperx cloud", "Clean, ear pads replaced last month."),
+    ]),
+    ("lina", "Creator Desk Jo", "Gear for editors, designers and streamers. Delivery inside Irbid the same day.",
+     "Irbid, University Street", [
+        ("Logitech MX Master 3S - graphite", "mouse", "like_new", 65, "mx master 3s", "Used for three weeks, with the receiver and box."),
+        ("27 inch IPS monitor for photo editing", "monitor", "good", 95, "27u411a", "Colours calibrated, small scratch on the stand."),
+        ("Logitech MX Keys S keyboard", "keyboard", "new", 90, "mx keys", "New, Arabic / English layout."),
+    ]),
+]
+
+
+def seed_demo_shops(db: Session) -> dict:
+    """Shops for the demo accounts. Also fills databases that were created before shops existed."""
+    from app.models import Listing, Shop
+
+    if db.scalar(select(func.count(Shop.id))):
+        return {"skipped": "there are shops already"}
+    shops = items = 0
+    for username, name, description, address, listings in DEMO_SHOPS:
+        user = db.scalar(select(User).where(User.username == username, User.email == f"{username}@demo.partify.local"))
+        if user is None:  # never touch a real account that happens to use the same name
+            continue
+        slug = "".join(c for c in name.lower().replace(" ", "-") if c.isalnum() or c == "-")
+        shop = Shop(owner_id=user.id, slug=slug, name=name, description=description, city=user.city, address=address)
+        db.add(shop)
+        db.flush()
+        shops += 1
+        for listing in db.scalars(select(Listing).where(Listing.seller_id == user.id)):
+            listing.shop_id = shop.id
+            items += 1
+        for title, category, condition, price, search, text in listings:
+            stmt = select(Product.id).where(Product.category == category)
+            for word in search.split():
+                stmt = stmt.where(func.lower(Product.name).contains(word))
+            product_id = db.scalar(stmt.order_by(Product.in_stock.desc(), Product.offer_count.desc()).limit(1))
+            db.add(Listing(seller_id=user.id, shop_id=shop.id, title=title, description=text, category=category,
+                           condition=condition, price=Decimal(price), city=user.city, product_id=product_id))
+            items += 1
+    db.flush()
+    return {"shops": shops, "items": items}
+
+
 def seed(db: Session) -> dict:
     """Idempotent start-up seed: stores, optional admin, optional demo data."""
     report: dict = {"stores": len(ensure_stores(db))}
@@ -196,4 +257,5 @@ def seed(db: Session) -> dict:
         report["sample_data"] = import_snapshot(db)
     if settings.seed_demo_users:
         report["demo_users"] = seed_demo_users(db)
+        report["demo_shops"] = seed_demo_shops(db)
     return report

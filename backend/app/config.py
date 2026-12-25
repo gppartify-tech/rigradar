@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     playwright_chromium_path: str | None = None
     # Optional outbound proxy for the scraper browser, e.g. http://proxy.local:3128
     scraper_proxy: str | None = None
-    scraper_max_pages_per_category: int = 15
+    scraper_max_pages_per_category: int = 40
     scraper_page_timeout_ms: int = 45_000
     # An offer that has not been seen for this many hours is marked inactive.
     offer_stale_after_hours: int = 72

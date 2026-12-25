@@ -5,8 +5,9 @@
     python -m app.cli scrape igeek --categories cpu,gpu
     python -m app.cli create-admin --email you@example.com --password secret123
     python -m app.cli rematch                  # redo cross-store matching after improving the rules
+    python -m app.cli chat-test                # ask the assistant a few questions and check the answers
     python -m app.cli export-snapshot          # save current catalog as demo data
-    python -m app.cli import-snapshot          # load demo data into an empty catalog
+    python -m app.cli import-snapshot          # load demo data into the categories that are still empty
 """
 import argparse
 import json
@@ -30,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--password", required=True)
     admin.add_argument("--username", default="admin")
     sub.add_parser("rematch", help="re-run product matching on stored offers (no scraping)")
+    sub.add_parser("chat-test", help="check that the assistant answers correctly on this installation")
     exp = sub.add_parser("export-snapshot")
     exp.add_argument("path", nargs="?")
     imp = sub.add_parser("import-snapshot")
@@ -68,6 +70,11 @@ def main(argv: list[str] | None = None) -> int:
 
         with session_scope() as db:
             print(json.dumps(rematch_all(db), indent=2))
+    elif args.cmd == "chat-test":
+        from app.services.chat_selftest import run
+
+        with session_scope() as db:
+            return 0 if run(db) else 1
     elif args.cmd in ("export-snapshot", "import-snapshot"):
         from app import seed as seed_mod
 

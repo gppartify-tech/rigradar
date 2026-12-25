@@ -110,6 +110,12 @@ class CompuJordanScraper(BaseScraper):
         "psu": ["/computer-hardware/components/power-supply"],
         "case": ["/computer-hardware/components/cases"],
         "cooler": ["/computer-hardware/components/cpu-cooler"],
+        "monitor": ["/gaming-rampage/gaming-monitor"],
+        "keyboard": ["/gaming-rampage/gaming-accessories/gaming-keyboard",
+                     "/computer-hardware/computer-accessories/keyboard"],
+        "mouse": ["/gaming-rampage/gaming-accessories/gaming-mouse",
+                  "/computer-hardware/computer-accessories/mouse"],
+        "headset": ["/gaming-rampage/gaming-accessories/gaming-headsets", "/computer-hardware/audio/headset"],
     }
 
     def scrape_location(self, browser: PoliteBrowser, category: str, location: str) -> list[ScrapedItem]:
@@ -125,4 +131,6 @@ class CompuJordanScraper(BaseScraper):
             if not batch:
                 break
             page += 1
+        else:
+            self.truncated = self.truncated or page <= total_pages
         return items

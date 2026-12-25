@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.config import settings
 from app.database import get_db
-from app.models import Listing, ListingImage, Product, User
+from app.models import Listing, ListingImage, Product, Shop, User
 from app.schemas import (
     ListingIn,
     ListingOut,
@@ -27,7 +27,10 @@ router = APIRouter(prefix="/api/listings", tags=["marketplace"])
 
 def _summary(listing: Listing) -> ListingSummaryOut:
     out = ListingSummaryOut.model_validate(listing)
-    out.cover_image = listing.images[0].url if listing.images else None
+    if listing.images:
+        out.cover_image = listing.images[0].url
+    elif listing.product:  # no photo yet: the catalog picture of the linked product
+        out.cover_image = listing.product.image_url
     return out
 
 
@@ -45,7 +48,7 @@ def _detail(listing: Listing, viewer: User | None) -> ListingOut:
 def _load(db: Session, listing_id: int) -> Listing:
     listing = db.scalar(
         select(Listing).where(Listing.id == listing_id).options(
-            selectinload(Listing.images), selectinload(Listing.seller),
+            selectinload(Listing.images), selectinload(Listing.seller), selectinload(Listing.shop),
             selectinload(Listing.product).selectinload(Product.best_store),
         ).execution_options(populate_existing=True)  # always fresh data after a change
     )
@@ -68,6 +71,7 @@ def browse_listings(
     condition: str | None = None,
     city: str | None = None,
     seller: str | None = Query(None, description="username"),
+    shop: str | None = Query(None, description="shop slug"),
     product_id: int | None = None,
     min_price: float | None = Query(None, ge=0),
     max_price: float | None = Query(None, ge=0),
@@ -98,6 +102,8 @@ def browse_listings(
         stmt = stmt.where(Listing.city == city)
     if seller:
         stmt = stmt.where(func.lower(User.username) == seller.lower())
+    if shop:
+        stmt = stmt.join(Shop, Shop.id == Listing.shop_id).where(Shop.slug == shop.lower())
     if product_id:
         stmt = stmt.where(Listing.product_id == product_id)
     if min_price is not None:
@@ -107,7 +113,8 @@ def browse_listings(
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     order = {"price_asc": Listing.price.asc(), "price_desc": Listing.price.desc()}.get(sort, Listing.created_at.desc())
     rows = db.scalars(
-        stmt.options(selectinload(Listing.images), selectinload(Listing.seller))
+        stmt.options(selectinload(Listing.images), selectinload(Listing.seller), selectinload(Listing.shop),
+                     selectinload(Listing.product))
         .order_by(order, Listing.id.desc()).offset((page - 1) * page_size).limit(page_size)
     ).all()
     return ListingPage(items=[_summary(r) for r in rows], total=total, page=page, page_size=page_size,
@@ -131,7 +138,11 @@ def get_listing(listing_id: int, db: Session = Depends(get_db), viewer: User | N
 def create_listing(body: ListingIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if body.product_id is not None and db.get(Product, body.product_id) is None:
         raise HTTPException(422, "Linked product does not exist")
-    listing = Listing(seller_id=user.id, **body.model_dump())
+    listing = Listing(seller_id=user.id, **body.model_dump(exclude={"in_shop"}))
+    if body.in_shop and user.shop is None:
+        raise HTTPException(422, "Create your shop first")
+    if user.shop is not None and body.in_shop is not False:
+        listing.shop_id = user.shop.id
     if listing.city is None:
         listing.city = user.city
     db.add(listing)
@@ -147,6 +158,11 @@ def update_listing(
     data = body.model_dump(exclude_unset=True)
     if data.get("product_id") is not None and db.get(Product, data["product_id"]) is None:
         raise HTTPException(422, "Linked product does not exist")
+    in_shop = data.pop("in_shop", None)
+    if in_shop and listing.seller.shop is None:
+        raise HTTPException(422, "Create your shop first")
+    if in_shop is not None:
+        listing.shop_id = listing.seller.shop.id if in_shop else None
     for key, value in data.items():
         if key in ("title", "category", "condition", "price") and value is None:
             continue  # required fields can't be cleared

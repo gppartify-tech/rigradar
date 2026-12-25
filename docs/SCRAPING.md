@@ -90,6 +90,12 @@ Result on the test day: **3,015 store listings → 2,387 products**, of which **
 **295 sold by 2+ stores** and **31 by all three**. Most products are unique to one store – the stores
 carry different board-partner models – but CPUs, SSDs and popular GPUs overlap a lot.
 
+**Accessories** (monitors, mice, keyboards, headsets; added 25 Dec 2026) use the same store pages and
+the same matching, with their own rules in `accessories.py`: the key holds what separates two versions of
+a product (screen size, wired/wireless, layout, colour), and mouse pads, monitor arms, earbuds and items
+filed under the wrong category are left out. With them the catalog has **6,008 store listings → 4,970
+products**, of which **1,934 in stock** and **584 sold by 2+ stores**.
+
 When the rules improve, `python -m app.cli rematch` rebuilds the products from the stored listings
 without contacting the stores again.
 

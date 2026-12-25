@@ -64,6 +64,7 @@ class User(Base):
     listings: Mapped[list["Listing"]] = relationship(
         back_populates="seller", cascade="all, delete-orphan"
     )
+    shop: Mapped["Shop | None"] = relationship(back_populates="owner", cascade="all, delete-orphan")
 
 
 class Store(Base):
@@ -187,6 +188,29 @@ class Notification(Base):
     created_at: Mapped[datetime] = _now_col(index=True)
 
 
+class Shop(Base):
+    """A user's own shop page. One per user; its items are the owner's listings with this shop_id."""
+
+    __tablename__ = "shops"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    slug: Mapped[str] = mapped_column(String(60), unique=True, index=True)  # /shops/<slug>, never changes
+    name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str | None] = mapped_column(Text)
+    city: Mapped[str | None] = mapped_column(String(40))
+    address: Mapped[str | None] = mapped_column(String(200))
+    phone: Mapped[str | None] = mapped_column(String(30))
+    website: Mapped[str | None] = mapped_column(String(300))
+    logo_url: Mapped[str | None] = mapped_column(String(500))
+    cover_url: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = _now_col(index=True)
+
+    owner: Mapped[User] = relationship(back_populates="shop")
+    # Deleting a shop keeps the items: they become the owner's personal listings again.
+    listings: Mapped[list["Listing"]] = relationship(back_populates="shop", passive_deletes=True)
+
+
 class Listing(Base):
     """A marketplace ad: a user selling a part (or PC) they own."""
 
@@ -205,6 +229,8 @@ class Listing(Base):
     product_id: Mapped[int | None] = mapped_column(
         ForeignKey("products.id", ondelete="SET NULL"), index=True
     )
+    # Set = the item is sold through the owner's shop; empty = a personal ad.
+    shop_id: Mapped[int | None] = mapped_column(ForeignKey("shops.id", ondelete="SET NULL"), index=True)
     status: Mapped[str] = mapped_column(String(10), default="active", server_default="active", index=True)
     views: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = _now_col(index=True)
@@ -213,6 +239,7 @@ class Listing(Base):
     )
 
     seller: Mapped[User] = relationship(back_populates="listings")
+    shop: Mapped[Shop | None] = relationship(back_populates="listings")
     product: Mapped[Product | None] = relationship()
     images: Mapped[list["ListingImage"]] = relationship(
         back_populates="listing", cascade="all, delete-orphan", order_by="ListingImage.position"

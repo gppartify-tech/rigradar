@@ -7,7 +7,7 @@ import pytest
 
 from app.scraping import compujordan, igeek, oriental
 from app.scraping.base import parse_price, strip_query
-from app.scraping.matching import words_match
+from app.scraping.matching import THRESHOLDS, words_match
 from app.scraping.normalize import detect_brand, parse_part
 from app.scraping.robots import RobotsRules
 
@@ -179,3 +179,92 @@ def test_same_part_from_two_stores_has_same_identity():
     c = parse_part("Lian Li LANCOOL 3 Mesh Mid Tower Case", "case")
     d = parse_part("Lian Li LANCOOL II Mesh C Mid-Tower Case", "case")
     assert c.codes != d.codes  # Lancool 3 is not Lancool II
+
+
+# ----------------------------------------------------------------------------- accessories
+@pytest.mark.parametrize("a, b, same", [
+    # monitors: brand + factory code, whatever else the title says
+    ('LG 27U411A-B 27" U4 FHD IPS Monitor – 120Hz', "LG 27U411A-B 27 Inch FHD IPS 120Hz HDR10 Monitor with Slim Stand- Monitor", True),
+    ('MSI MAG 275F E20 27" FHD Rapid IPS Gaming Monitor – 200Hz, 0.5ms',
+     'MSI MAG 275F E20 27" FHD (1920 x 1080) Flat Gaming Monitor Rapid IPS, 200Hz, 0.5ms (GTG)', True),
+    ('MSI MAG 272QP QD-OLED X50 26.5" WQHD – 500Hz', 'MSI MAG 272QP QD-OLED X24 26.5" WQHD – 240Hz', False),
+    ('Samsung Odyssey G3 (AG320) 32" FHD 165Hz', 'Samsung Odyssey G3 (AG320) 24" FHD 165Hz', False),
+    ('HP 27"- Full HD Curved Monitor', 'HP 27" Full-HD IPS LED Monitor', False),  # no code: never merged
+])
+def test_monitor_matching(a, b, same):
+    assert _same(a, b, "monitor") is same
+
+
+@pytest.mark.parametrize("a, b, category, same", [
+    ("Logitech G PRO X Superlight 2 Wireless Gaming Mouse – HERO 2 Sensor, 60g",
+     "Logitech G PRO X SUPERLIGHT 2 (Black) Wireless Lightspeed Gaming Mouse, Lightweight 60g, 8K Polling", "mouse", True),
+    ("Logitech G PRO X SUPERLIGHT 2 Wireless Gaming Mouse", "Logitech G PRO X SUPERLIGHT 2 SE Wireless Gaming Mouse", "mouse", False),
+    ("Logitech G PRO X SUPERLIGHT 2c Wireless Mouse – Pink", "Logitech G PRO X SUPERLIGHT Wireless Mouse - Magenta", "mouse", False),
+    ("Logitech G703 Wireless Mouse - White", "Logitech G703 Wireless Mouse - Black", "mouse", False),
+    ("SteelSeries Rival 3 Wired Gaming Mouse", "SteelSeries Rival 3 Wireless Gaming Mouse", "mouse", False),
+    ("Logitech G915 X LIGHTSPEED TKL Wireless Gaming Keyboard – Black",
+     "Logitech G915 X LIGHTSPEED TKL Wireless Gaming Keyboard – Low-Profile, Tri-Mode, LIGHTSYNC RGB", "keyboard", True),
+    ("Cooler Master CK550 V2 Mechanical Keyboard – RGB, Brown Switch",
+     "Cooler Master CK550 V2 Mechanical Keyboard – RGB, Red Switch", "keyboard", False),
+    ("Glorious GMMK Full Size Modular Gaming Keyboard", "Glorious GMMK Modular Gaming Keyboard – TKL", "keyboard", False),
+    ("Attack Shark X68 Pro HE Tri-Mode Keyboard", "ATTACK SHARK X98 PRO Wireless Gaming Keyboard, Tri-Mode", "keyboard", False),
+    ("HAVIT H628BT WIRELESS FOLDABLE HEADPHONE -ADJUSTABLE", "Havit H628BT Wireless Foldable Headset – Bluetooth, Black", "headset", True),
+    ("SteelSeries Arctis Nova 5P Wireless", "SteelSeries Arctis Nova 7X Wireless Gen 2 Gaming Headset", "headset", False),
+    ("USB Flexible Keyboard", "USB Flexible Keyboard", "keyboard", False),
+])
+def test_accessory_matching(a, b, category, same):
+    assert _same(a, b, category) is same
+
+
+def _same(a: str, b: str, category: str) -> bool:
+    x, y = parse_part(a, category), parse_part(b, category)
+    return (x.key, x.flags, x.codes) == (y.key, y.flags, y.codes) and words_match(x.words, y.words, THRESHOLDS[category])[0]
+
+
+def test_accessory_specs():
+    mon = parse_part('LG 34U640B-B UltraWide U6 Curved | WQHD 21:9 144Hz, USB Type-C', "monitor")
+    assert (mon.brand, mon.specs["size_in"], mon.specs["refresh_hz"], mon.specs["curved"]) == ("LG", 34, 144, True)
+    assert parse_part('Gigabyte AORUS FO27Q3 27" QD-OLED QHD – 360Hz', "monitor").specs["panel"] == "OLED"
+    mouse = parse_part("Fantech Blake S WGC5S Wireless Mouse – 12000 DPI, White", "mouse")
+    assert mouse.specs["connection"] == "Wireless" and mouse.specs["dpi"] == 12000 and mouse.specs["color"] == "White"
+    kb = parse_part("Redragon K617 Fizz 60% RGB Wired Mechanical Gaming Keyboard – Red Switches, White/Pink", "keyboard")
+    assert (kb.specs["layout"], kb.specs["switch"], kb.specs["color"]) == ("60%", "Red", "White/Pink")
+    # HyperX is its own brand for headsets (for RAM and SSDs it still means Kingston)
+    assert parse_part("HyperX Cloud III S Wireless Gaming Headset", "headset").brand == "HyperX"
+
+
+@pytest.mark.parametrize("title, category", [
+    ("NB North Bayou G40 Gas Spring Arm 22-40 inch Screen Desktop Monitor", "monitor"),
+    ("HUION Kamvas Pro 13 Drawing Tablet 13.3 inch", "monitor"),
+    ("Fantech ATO MP90S Deskmat Mouse Pad – 900 x 400 x 4mm", "mouse"),
+    ("Glorious GMMK Numpad Prebuilt – Wireless Macro Pad", "keyboard"),
+    ("Apple AirPods 4 Wireless Earbuds, Bluetooth Headphones", "headset"),
+])
+def test_accessory_add_ons_are_rejected(title, category):
+    assert parse_part(title, category) is None
+
+
+@pytest.mark.parametrize("title, category", [
+    ("Corsair K70 LUX Mechanical Gaming Keyboard Red LED CHERRY MX Red w/ Wrist Rest", "keyboard"),
+    ("Fantech MH88 Wired (3.5mm) Gaming Headset, PC, PS, XBOX, including 3.5mm splitter adapter", "headset"),
+    ('LG 32UN880 32" UHD 4K Ergo IPS Monitor, Ergonomic stand with C-clamp', "monitor"),
+])
+def test_accessory_extras_do_not_reject_the_product(title, category):
+    assert parse_part(title, category) is not None
+
+
+def test_cut_off_category_is_not_marked_complete(monkeypatch):
+    """With more pages than the limit, products we did not reach must not be reported as gone."""
+    from app.config import settings
+    from app.scraping.igeek import PAGE_SIZE, IGeekScraper
+
+    class Browser:
+        pages_fetched = 0
+
+        def fetch_json(self, url):
+            return {"products": [{}] * PAGE_SIZE}
+
+    monkeypatch.setattr("app.scraping.igeek.parse_products_json", lambda *a: [])
+    monkeypatch.setattr(settings, "scraper_max_pages_per_category", 2)
+    result = IGeekScraper().scrape(Browser(), only=["monitor"])
+    assert "monitor" not in result.completed_categories

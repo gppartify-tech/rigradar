@@ -1,11 +1,11 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
-  Bell, Bot, ChevronDown, Heart, LogOut, Menu, Radar, Search, Settings, ShieldCheck, ShoppingBag, User, Wrench, X, Moon, Sun,
+  Bell, Bot, ChevronDown, Heart, LogOut, Menu, Radar, Search, Settings, ShieldCheck, ShoppingBag, Store, User, Wrench, X, Moon, Sun,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { CATEGORIES, timeAgo } from "../lib/format";
+import { ACCESSORY_CATEGORIES, PART_CATEGORIES, timeAgo } from "../lib/format";
 import { useTheme } from "../lib/theme";
 import { useApi } from "../lib/useApi";
 import { Avatar, PageLoader, StoreBadge } from "./ui";
@@ -15,6 +15,7 @@ const NAV = [
   { to: "/builder", label: "PC Builder", icon: Wrench },
   { to: "/assistant", label: "AI Assistant", icon: Bot },
   { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
+  { to: "/shops", label: "Shops", icon: Store },
 ];
 
 function SearchBox({ className = "", onDone }) {
@@ -35,7 +36,7 @@ function SearchBox({ className = "", onDone }) {
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search parts, e.g. RTX 5070 or Ryzen 7"
+        placeholder="Search parts, e.g. RTX 5070 or gaming mouse"
         aria-label="Search parts"
         className="w-full rounded-xl border border-slate-700 bg-slate-800 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
       />
@@ -97,6 +98,9 @@ function UserMenu() {
   }, []);
   const items = [
     { to: `/u/${user.username}`, label: "My profile & listings", icon: User },
+    user.shop
+      ? { to: `/shops/${user.shop.slug}`, label: "My shop", icon: Store }
+      : { to: "/shops/new", label: "Open a shop", icon: Store },
     { to: "/wishlist", label: "Wishlist & alerts", icon: Heart },
     { to: "/notifications", label: "Notifications", icon: Bell },
     { to: "/settings", label: "Settings", icon: Settings },
@@ -210,16 +214,18 @@ function CategoryBar() {
   const location = useLocation();
   return (
     <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-      <div className="container-page flex gap-1 overflow-x-auto py-2">
-        {CATEGORIES.map(({ slug, name, icon: Icon }) => {
+      <div className="container-page flex gap-1 overflow-x-auto py-2 xl:gap-0 xl:overflow-visible">
+        {[...PART_CATEGORIES, null, ...ACCESSORY_CATEGORIES].map((category) => {
+          if (!category) return <span key="divider" className="mx-1 w-px shrink-0 self-stretch bg-slate-200 dark:bg-slate-700" />;
+          const { slug, name, icon: Icon } = category;
           const active = location.pathname === `/parts/${slug}`;
           return (
             <Link
               key={slug}
               to={`/parts/${slug}`}
-              className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium ${active ? "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"}`}
+              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium xl:gap-1 xl:px-1.5 xl:text-[13px] ${active ? "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"}`}
             >
-              <Icon className="h-4 w-4" /> {name}
+              <Icon className="h-4 w-4 xl:h-3.5 xl:w-3.5" /> {name}
             </Link>
           );
         })}
@@ -238,7 +244,7 @@ function Footer() {
             <Radar className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> Partify
           </div>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Compare PC part prices across Jordanian stores, get alerts when prices drop, plan your build with an AI
+            Compare prices of PC parts and accessories across Jordanian stores, get alerts when prices drop, plan your build with an AI
             assistant and trade used parts with other builders.
           </p>
         </div>

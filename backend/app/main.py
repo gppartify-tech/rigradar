@@ -12,7 +12,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.database import engine
-from app.routers import admin, auth, builds, catalog, chat, marketplace, notifications, users, wishlist
+from app.routers import admin, auth, builds, catalog, chat, marketplace, notifications, shops, users, wishlist
 from app.services.uploads import upload_root
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -21,8 +21,8 @@ app = FastAPI(
     title=f"{settings.app_name} API",
     version="1.0.0",
     description=(
-        "Price comparison for PC parts in Jordan (iGeek, CompuJordan, Oriental Store), "
-        "price-drop alerts, an AI build assistant and a used-parts marketplace."
+        "Price comparison for PC parts and accessories in Jordan (iGeek, CompuJordan, Oriental Store), "
+        "price-drop alerts, an AI build assistant, a marketplace and user shops."
     ),
 )
 
@@ -34,7 +34,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-for module in (auth, users, catalog, wishlist, notifications, marketplace, builds, chat, admin):
+for module in (auth, users, catalog, wishlist, notifications, marketplace, shops, builds, chat, admin):
     app.include_router(module.router)
 
 # User uploads (marketplace photos, avatars). In production nginx can serve this folder directly.

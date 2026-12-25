@@ -24,6 +24,9 @@ const Notifications = lazy(() => import("./pages/Notifications"));
 const ProductPage = lazy(() => import("./pages/ProductPage"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Settings = lazy(() => import("./pages/Settings"));
+const ShopForm = lazy(() => import("./pages/ShopForm"));
+const ShopPage = lazy(() => import("./pages/ShopPage"));
+const Shops = lazy(() => import("./pages/Shops"));
 const Wishlist = lazy(() => import("./pages/Wishlist"));
 
 // Pages that need a logged-in user redirect to /login and come back afterwards.
@@ -53,6 +56,10 @@ createRoot(document.getElementById("root")).render(
             <Route path="marketplace/new" element={<RequireAuth><ListingForm /></RequireAuth>} />
             <Route path="marketplace/:id" element={<ListingPage />} />
             <Route path="marketplace/:id/edit" element={<RequireAuth><ListingForm /></RequireAuth>} />
+            <Route path="shops" element={<Shops />} />
+            <Route path="shops/new" element={<RequireAuth><ShopForm key="new" /></RequireAuth>} />
+            <Route path="shops/edit" element={<RequireAuth><ShopForm key="edit" editing /></RequireAuth>} />
+            <Route path="shops/:slug" element={<ShopPage />} />
             <Route path="u/:username" element={<Profile />} />
             <Route path="wishlist" element={<RequireAuth><Wishlist /></RequireAuth>} />
             <Route path="notifications" element={<RequireAuth><Notifications /></RequireAuth>} />

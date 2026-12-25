@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { ImagePlus, Link2, Search, X } from "lucide-react";
 import { ErrorBox, Field, PageLoader, ProductImage } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { CONDITIONS, formatPrice } from "../lib/format";
+import { CATEGORY, CONDITIONS, formatPrice } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
 // Optional: link the ad to a catalog product, so buyers can compare with the new price.
 function ProductLink({ category, product, onChange }) {
   const [q, setQ] = useState("");
-  const isPart = ["cpu", "gpu", "motherboard", "ram", "storage", "psu", "case", "cooler"].includes(category);
-  const { data } = useApi(q.length >= 2 && isPart ? "/products" : null, { q, category, page_size: 6 });
-  if (!isPart) return null;
+  const inCatalog = Boolean(CATEGORY[category]); // whole PCs, laptops and "other" have no catalog page
+  const { data } = useApi(q.length >= 2 && inCatalog ? "/products" : null, { q, category, page_size: 6 });
+  if (!inCatalog) return null;
   if (product) {
     return (
       <div className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 p-3">
@@ -55,7 +55,7 @@ export default function ListingForm() {
   const { user } = useAuth();
   const { data: meta } = useApi("/meta");
   const { data: existing } = useApi(editing ? `/listings/${id}` : null);
-  const [form, setForm] = useState({ title: "", description: "", category: "gpu", condition: "good", price: "", negotiable: true, city: user?.city || "" });
+  const [form, setForm] = useState({ title: "", description: "", category: "gpu", condition: "good", price: "", negotiable: true, city: user?.city || "", in_shop: Boolean(user?.shop) });
   const [product, setProduct] = useState(null);
   const [images, setImages] = useState([]); // already uploaded (edit mode)
   const [files, setFiles] = useState([]); // new files to upload
@@ -66,7 +66,7 @@ export default function ListingForm() {
     if (!existing) return;
     setForm({
       title: existing.title, description: existing.description, category: existing.category, condition: existing.condition,
-      price: existing.price, negotiable: existing.negotiable, city: existing.city || "",
+      price: existing.price, negotiable: existing.negotiable, city: existing.city || "", in_shop: Boolean(existing.shop),
     });
     setProduct(existing.product);
     setImages(existing.images);
@@ -90,7 +90,10 @@ export default function ListingForm() {
     setBusy(true);
     setError(null);
     try {
-      const body = { ...form, price: Number(form.price), city: form.city || null, product_id: product?.id ?? null };
+      const { in_shop, ...fields } = form;
+      // An admin may edit somebody else's ad: then the shop choice is left as it is.
+      const mine = !editing || existing.seller.id === user.id;
+      const body = { ...fields, ...(mine && user.shop ? { in_shop } : {}), price: Number(form.price), city: form.city || null, product_id: product?.id ?? null };
       const saved = editing
         ? await api(`/listings/${id}`, { method: "PATCH", body })
         : await api("/listings", { method: "POST", body });
@@ -139,6 +142,14 @@ export default function ListingForm() {
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={form.negotiable} onChange={set("negotiable")} /> Price is negotiable
         </label>
+        {user?.shop && (!editing || existing.seller.id === user.id) ? (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={form.in_shop} onChange={set("in_shop")} />
+            <span>Show this item in my shop <Link to={`/shops/${user.shop.slug}`} className="link">{user.shop.name}</Link></span>
+          </label>
+        ) : !user?.shop && !editing && (
+          <p className="text-sm text-slate-500 dark:text-slate-400">Selling several items? <Link to="/shops/new" className="link">Open a shop</Link> and they all get one page.</p>
+        )}
         <Field label="Description" hint="Age, warranty, reason for selling, what's included in the box…">
           <textarea className="input min-h-32" maxLength={5000} dir="auto" value={form.description} onChange={set("description")} />
         </Field>

@@ -8,8 +8,9 @@ Every rule returns a human readable issue:
 from __future__ import annotations
 
 import math
+from collections.abc import Collection
 
-from app.constants import CATEGORIES
+from app.constants import PART_CATEGORIES
 from app.models import Product
 from app.schemas import BuildCheckOut, BuildPartOut, CompatIssue, ProductSummaryOut
 
@@ -17,12 +18,17 @@ BASE_SYSTEM_WATTS = 60  # motherboard, RAM, SSD, fans, USB devices
 ENTRY_CHIPSETS = {"A620", "H610", "H810", "A520"}
 
 
-def estimate_wattage(parts: dict[str, Product]) -> int:
+def estimate_wattage(parts: dict[str, Product], owned: Collection[str] = ()) -> int:
+    """`owned` = categories the user already has; their exact model is unknown, so typical values are used."""
     watts = BASE_SYSTEM_WATTS
     if cpu := parts.get("cpu"):
         watts += int(cpu.specs.get("tdp_w") or 125)
+    elif "cpu" in owned:
+        watts += 125
     if gpu := parts.get("gpu"):
         watts += int(gpu.specs.get("tdp_w") or 200)
+    elif "gpu" in owned:
+        watts += 200
     return watts
 
 
@@ -31,7 +37,7 @@ def recommended_psu_watts(watts: int) -> int:
     return max(450, math.ceil(watts * 1.4 / 50) * 50)
 
 
-def check_parts(parts: dict[str, Product]) -> list[CompatIssue]:
+def check_parts(parts: dict[str, Product], owned: Collection[str] = ()) -> list[CompatIssue]:
     issues: list[CompatIssue] = []
 
     def add(level: str, message: str) -> None:
@@ -73,7 +79,7 @@ def check_parts(parts: dict[str, Product]) -> list[CompatIssue]:
             add("error", f"A {form} motherboard does not fit in this {s['case'].get('form_factor', '')} case.")
 
     # Power
-    watts = estimate_wattage(parts)
+    watts = estimate_wattage(parts, owned)
     if psu:
         capacity = s["psu"].get("wattage")
         if capacity:
@@ -83,7 +89,7 @@ def check_parts(parts: dict[str, Product]) -> list[CompatIssue]:
                 add("warning", f"The PSU ({capacity} W) has little headroom; {recommended_psu_watts(watts)} W is recommended.")
 
     # Graphics output
-    if cpu and not gpu and s["cpu"].get("igpu") is False:
+    if cpu and not gpu and "gpu" not in owned and s["cpu"].get("igpu") is False:
         add("error", "This CPU has no integrated graphics, so the build needs a graphics card for a display.")
 
     # Cooling
@@ -93,20 +99,23 @@ def check_parts(parts: dict[str, Product]) -> list[CompatIssue]:
             add("warning", f"The cooler is rated for {rating} W but the CPU can draw ~{tdp} W.")
         if s["cooler"].get("cooler_type") == "Liquid" and case:
             add("info", f"Make sure the case has room for a {s['cooler'].get('radiator_mm', '')} mm radiator.")
-    elif cpu and not cooler and (s["cpu"].get("packaging") == "Tray" or (s["cpu"].get("tdp_w") or 0) >= 120):
+    elif cpu and not cooler and "cooler" not in owned and (s["cpu"].get("packaging") == "Tray" or (s["cpu"].get("tdp_w") or 0) >= 120):
         add("info", "Add a CPU cooler - tray and high-power CPUs don't come with one.")
 
     if gpu and case:
         add("info", "Check the graphics card length against the case's maximum GPU length.")
 
-    missing = [CATEGORIES[c]["singular"] for c in ("cpu", "motherboard", "ram", "storage", "psu", "case") if c not in parts]
+    missing = [PART_CATEGORIES[c]["singular"] for c in ("cpu", "motherboard", "ram", "storage", "psu", "case")
+               if c not in parts and c not in owned]
     if missing and len(parts) > 1:
         add("info", "Still missing: " + ", ".join(missing) + ".")
     return issues
 
 
-def build_report(parts: dict[str, Product], reasons: dict[str, str] | None = None) -> BuildCheckOut:
-    ordered = [c for c in CATEGORIES if c in parts]
+def build_report(
+    parts: dict[str, Product], reasons: dict[str, str] | None = None, owned: Collection[str] = ()
+) -> BuildCheckOut:
+    ordered = [c for c in PART_CATEGORIES if c in parts]
     part_out = [
         BuildPartOut(
             category=c,
@@ -116,8 +125,8 @@ def build_report(parts: dict[str, Product], reasons: dict[str, str] | None = Non
         )
         for c in ordered
     ]
-    issues = check_parts(parts)
-    watts = estimate_wattage(parts)
+    issues = check_parts(parts, owned)
+    watts = estimate_wattage(parts, owned)
     return BuildCheckOut(
         parts=part_out,
         total_price=round(sum(p.price or 0 for p in part_out), 2),

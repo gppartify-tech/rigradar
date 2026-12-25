@@ -3,10 +3,10 @@ import { Link, useNavigate } from "react-router";
 import { ArrowRight, BadgePercent, Bell, Bot, Radar, Search, ShoppingBag, Sparkles, Wrench } from "lucide-react";
 import { ProductCard } from "../components/ProductCard";
 import { ProductImage, StoreBadge } from "../components/ui";
-import { CATEGORIES, CONDITIONS, formatPrice, timeAgo, timeAgoShort } from "../lib/format";
+import { ACCESSORY_CATEGORIES, CONDITIONS, PART_CATEGORIES, formatPrice, timeAgo, timeAgoShort } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
-const QUICK = ["RTX 5060", "RX 9070 XT", "Ryzen 7 7800X3D", "DDR5 32GB", "NVMe 1TB", "B650"];
+const QUICK = ["RTX 5060", "RX 9070 XT", "Ryzen 7 7800X3D", "DDR5 32GB", "NVMe 1TB", "Logitech G502", "144Hz"];
 const PRESETS = [
   { budget: 900, use: "gaming", resolution: "1080p", title: "1080p gaming", text: "Smooth esports & AAA at 1080p" },
   { budget: 1500, use: "gaming", resolution: "1440p", title: "1440p gaming", text: "High settings, high refresh" },
@@ -33,8 +33,8 @@ function Hero() {
             The best price for every PC part in Jordan
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-slate-300">
-            Compare prices across stores, get an alert the moment a part hits your target price, and let the AI assistant
-            plan a build that fits your budget.
+            Compare parts, monitors, mice, keyboards and headsets across stores, get an alert the moment something hits your
+            target price, and let the AI assistant plan a build that fits your budget.
           </p>
           <form
             className="mt-8 flex max-w-2xl gap-2"
@@ -82,14 +82,14 @@ function Hero() {
   );
 }
 
-function Categories() {
+function Categories({ title, categories }) {
   const { data } = useApi("/categories");
   const stats = Object.fromEntries((data || []).map((c) => [c.slug, c]));
   return (
     <section className="container-page mt-12">
-      <h2 className="section-title">Browse by category</h2>
+      <h2 className="section-title">{title}</h2>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {CATEGORIES.map(({ slug, name, icon: Icon }) => (
+        {categories.map(({ slug, name, icon: Icon }) => (
           <Link key={slug} to={`/parts/${slug}`} className="card group flex items-center gap-4 p-4 transition hover:border-indigo-200 dark:hover:border-indigo-500/30 hover:shadow-md">
             <span className="rounded-xl bg-indigo-50 dark:bg-indigo-500/10 p-3 text-indigo-600 dark:text-indigo-400 transition group-hover:bg-indigo-600 group-hover:text-white">
               <Icon className="h-6 w-6" />
@@ -248,7 +248,8 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <Categories />
+      <Categories title="PC parts" categories={PART_CATEGORIES} />
+      <Categories title="Accessories" categories={ACCESSORY_CATEGORIES} />
       <Deals />
       <BuildPresets />
       <Features />

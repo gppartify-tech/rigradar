@@ -65,6 +65,10 @@ class IGeekScraper(BaseScraper):
         "psu": ["pcb-psu", "power-supply"],
         "case": ["pcb-case"],
         "cooler": ["pcb-cooler"],
+        "monitor": ["monitors"],
+        "keyboard": ["keyboards"],
+        "mouse": ["mouse-1"],
+        "headset": ["headsets"],
     }
 
     def scrape_location(self, browser: PoliteBrowser, category: str, location: str) -> list[ScrapedItem]:
@@ -78,5 +82,7 @@ class IGeekScraper(BaseScraper):
             items.extend(batch)
             if len(data.get("products", [])) < PAGE_SIZE:
                 break
+        else:
+            self.truncated = True
         return items
 

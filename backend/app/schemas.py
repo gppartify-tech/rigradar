@@ -3,13 +3,14 @@
 Prices are stored as exact decimals in PostgreSQL but sent to the browser as
 plain JSON numbers (floats) because that is what JavaScript understands.
 """
+import re
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-from app.constants import CATEGORY_SLUGS, CONDITIONS, JORDAN_CITIES, LISTING_CATEGORIES
+from app.constants import CONDITIONS, JORDAN_CITIES, LISTING_CATEGORIES, PART_SLUGS
 
 
 class ORM(BaseModel):
@@ -39,7 +40,17 @@ class PublicUserOut(ORM):
     created_at: datetime
 
 
+class ShopBriefOut(ORM):
+    """Just enough to link to a shop."""
+
+    id: int
+    slug: str
+    name: str
+    logo_url: str | None = None
+
+
 class MeOut(PublicUserOut):
+    shop: ShopBriefOut | None = None
     email: str
     phone: str | None = None
     is_admin: bool
@@ -66,6 +77,7 @@ class PasswordChangeIn(BaseModel):
 
 
 class PublicProfileOut(PublicUserOut):
+    shop: ShopBriefOut | None = None
     active_listings: int
     sold_listings: int
 
@@ -265,6 +277,8 @@ class ListingIn(_ListingFields):
     negotiable: bool = True
     city: str | None = None
     product_id: int | None = None
+    # Sell it through the seller's shop? Left out = yes, when the seller has a shop.
+    in_shop: bool | None = None
 
 
 class ListingUpdateIn(_ListingFields):
@@ -276,6 +290,7 @@ class ListingUpdateIn(_ListingFields):
     negotiable: bool | None = None
     city: str | None = None
     product_id: int | None = None
+    in_shop: bool | None = None
     status: Literal["active", "sold", "hidden"] | None = None
 
 
@@ -296,6 +311,7 @@ class ListingSummaryOut(ORM):
     created_at: datetime
     cover_image: str | None = None
     seller: PublicUserOut
+    shop: ShopBriefOut | None = None
 
 
 class ListingOut(ListingSummaryOut):
@@ -310,6 +326,87 @@ class ListingOut(ListingSummaryOut):
 
 class ListingPage(BaseModel):
     items: list[ListingSummaryOut]
+    total: int
+    page: int
+    page_size: int
+    pages: int
+
+
+# --------------------------------------------------------------------------- shops
+class _ShopFields(BaseModel):
+    @field_validator("*", mode="before", check_fields=False)
+    @classmethod
+    def _strip(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
+    @field_validator("city", check_fields=False)
+    @classmethod
+    def _check_city(cls, v):
+        if v and v not in JORDAN_CITIES:
+            raise ValueError("unknown city")
+        return v or None
+
+    @field_validator("website", check_fields=False)
+    @classmethod
+    def _check_website(cls, v):
+        """Only http(s) links: the page renders it as a link, so "javascript:..." must never get in."""
+        if not v:
+            return None
+        if "://" not in v and not v.lower().startswith(("javascript:", "data:", "mailto:")):
+            v = f"https://{v}"
+        if not re.fullmatch(r"https?://[\w.-]+\.[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?", v, re.I):
+            raise ValueError("enter a web address such as https://myshop.jo")
+        return v
+
+
+class ShopIn(_ShopFields):
+    name: str = Field(min_length=3, max_length=80)
+    description: str | None = Field(default=None, max_length=3000)
+    city: str | None = None
+    address: str | None = Field(default=None, max_length=200)
+    phone: str | None = Field(default=None, max_length=30)
+    website: str | None = Field(default=None, max_length=300)
+    # Move the listings the user already has into the new shop.
+    add_existing_listings: bool = True
+
+
+class ShopUpdateIn(_ShopFields):
+    name: str | None = Field(default=None, min_length=3, max_length=80)
+    description: str | None = Field(default=None, max_length=3000)
+    city: str | None = None
+    address: str | None = Field(default=None, max_length=200)
+    phone: str | None = Field(default=None, max_length=30)
+    website: str | None = Field(default=None, max_length=300)
+
+
+class ShopSummaryOut(ShopBriefOut):
+    description: str | None = None
+    city: str | None = None
+    cover_url: str | None = None
+    created_at: datetime
+    owner: PublicUserOut
+    item_count: int = 0
+
+
+class ShopCategoryOut(BaseModel):
+    slug: str
+    name: str
+    count: int
+
+
+class ShopOut(ShopSummaryOut):
+    address: str | None = None
+    website: str | None = None
+    phone: str | None = None  # logged-in viewers only, like seller contacts
+    has_phone: bool = False
+    sold_count: int = 0
+    categories: list[ShopCategoryOut] = Field(default_factory=list)
+    # Only for the owner: active listings that are not in the shop yet.
+    unlinked_count: int = 0
+
+
+class ShopPage(BaseModel):
+    items: list[ShopSummaryOut]
     total: int
     page: int
     page_size: int
@@ -354,13 +451,18 @@ class RecommendIn(BaseModel):
     gpu_brand: Literal["any", "nvidia", "amd", "intel"] = "any"
     # Categories to include. Leave empty for a full build.
     include: list[str] | None = None
+    # Categories the user already has: not bought again, but still counted (graphics output, power).
+    owned: list[str] = Field(default_factory=list)
+    # Build around one model, e.g. "RTX 5070" / "Ryzen 5 7600" (as in the product's chip / model spec).
+    gpu_model: str | None = Field(default=None, max_length=40)
+    cpu_model: str | None = Field(default=None, max_length=40)
     in_stock_only: bool = True
 
-    @field_validator("include")
+    @field_validator("include", "owned")
     @classmethod
     def _check_include(cls, v):
         if v:
-            bad = [c for c in v if c not in CATEGORY_SLUGS]
+            bad = [c for c in v if c not in PART_SLUGS]
             if bad:
                 raise ValueError(f"unknown categories: {bad}")
         return v

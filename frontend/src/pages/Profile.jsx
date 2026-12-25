@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router";
-import { CalendarDays, MapPin, Plus, Settings, ShoppingBag } from "lucide-react";
-import { Avatar, EmptyState, ErrorBox, PageLoader } from "../components/ui";
+import { CalendarDays, MapPin, Plus, Settings, ShoppingBag, Store } from "lucide-react";
+import { Avatar, EmptyState, ErrorBox, PageLoader, ShopLogo } from "../components/ui";
 import { useAuth } from "../lib/auth";
 import { formatDate } from "../lib/format";
 import { useApi } from "../lib/useApi";
@@ -45,6 +45,22 @@ export default function Profile() {
           </div>
         )}
       </div>
+
+      {profile.shop ? (
+        <Link to={`/shops/${profile.shop.slug}`} className="card mt-4 flex items-center gap-4 p-4 hover:border-indigo-200 dark:hover:border-indigo-500/30">
+          <ShopLogo shop={profile.shop} size="h-12 w-12" className="text-lg" />
+          <div className="min-w-0 flex-1">
+            <div className="line-clamp-1 font-semibold" dir="auto">{profile.shop.name}</div>
+            <div className="text-sm text-slate-500 dark:text-slate-400">{isMe ? "Your shop" : `${profile.display_name}'s shop`}</div>
+          </div>
+          <span className="link text-sm">Visit shop →</span>
+        </Link>
+      ) : isMe && (
+        <div className="card mt-4 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
+          <span className="flex items-center gap-2"><Store className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> Selling more than one thing? Give your items their own shop page.</span>
+          <Link to="/shops/new" className="btn btn-secondary btn-sm">Open a shop</Link>
+        </div>
+      )}
 
       <div className="mt-6 flex gap-1 border-b border-slate-200 dark:border-slate-800">
         {tabs.map((t) => (

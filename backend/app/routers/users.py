@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.constants import JORDAN_CITIES
 from app.database import get_db
 from app.models import Listing, User
-from app.schemas import MeOut, PasswordChangeIn, ProfileUpdateIn, PublicProfileOut, PublicUserOut
+from app.schemas import MeOut, PasswordChangeIn, ProfileUpdateIn, PublicProfileOut, PublicUserOut, ShopBriefOut
 from app.security import get_current_user, hash_password, verify_password
 from app.services.uploads import delete_upload, save_image
 
@@ -59,6 +59,7 @@ def public_profile(username: str, db: Session = Depends(get_db)):
     )
     return PublicProfileOut(
         **PublicUserOut.model_validate(user).model_dump(),
+        shop=ShopBriefOut.model_validate(user.shop) if user.shop else None,
         active_listings=counts.get("active", 0),
         sold_listings=counts.get("sold", 0),
     )

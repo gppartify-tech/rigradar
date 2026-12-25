@@ -14,17 +14,21 @@ with an AI assistant, and lets them sell their own used parts.
 ## Features
 
 - **Price comparison** – one page per part with every store's price, stock status and a link to buy.
-  2,300+ parts in 8 categories (CPU, GPU, motherboard, RAM, storage, PSU, case, cooler), with filters
-  (socket, GPU chip, VRAM, DDR type, wattage…), sorting and search.
+  4,900+ products: 8 part categories (CPU, GPU, motherboard, RAM, storage, PSU, case, cooler) and
+  4 accessory categories (monitors, mice, keyboards, headsets), with filters (socket, GPU chip, VRAM,
+  screen size, refresh rate, wireless, key type…), sorting and search.
 - **Price history** – every price/stock change is stored; each product shows a per-store chart (and a table view).
 - **Wishlist & price alerts** – track a part with an optional target price. When a scrape finds the
   price at or below the target (or the part comes back in stock) the user gets an in-app notification
   and an e-mail. Alerts fire once and re-arm when the price goes back up (no spam).
 - **AI build assistant** – chat in English or Arabic. It uses Claude with tools that query *our*
   database (search parts, recommend a build, check compatibility…), so it never invents prices.
-  Without an API key it falls back to a free rule-based assistant.
+  Without an API key a free rule-based assistant answers: builds, parts and accessories for a budget,
+  comparisons, compatibility questions, explanations and follow-ups such as "make it cheaper".
 - **PC builder** – pick parts with live compatibility checks (socket, DDR4/DDR5, case size, PSU
   wattage, graphics output) or auto-build for a budget and use case.
+- **User shops** – a user opens a shop with a name, logo, cover photo and contact details, and their
+  listings are linked to it. Everyone can browse the shops and see all the items one shop sells.
 - **Marketplace & profiles** – users list items for sale with photos, condition, city and price;
   every user has a public profile with their listings. Linked catalog products show how much a buyer
   saves versus buying new.
@@ -85,7 +89,7 @@ docker compose up --build
 | http://localhost:8025 | Mailpit – every e-mail the app sends (price alerts) lands here |
 
 On first start the database is migrated and filled with a **real snapshot** of the three stores
-(taken 20 Nov 2026), so the site works immediately – even offline. The worker scrapes the stores
+(parts from 20 Nov, accessories from 25 Dec 2026), so the site works immediately – even offline. The worker scrapes the stores
 every 6 hours; to scrape now, log in as the admin (from `.env`) and press **Scrape all stores now**
 on `/admin`, or run `docker compose exec worker python3 -m app.cli scrape all`.
 
@@ -93,6 +97,14 @@ Demo accounts (when `SEED_DEMO_USERS=true`): `sami`, `lina`, `omar` – password
 Turn this off on any public server.
 
 To enable the AI assistant, put an Anthropic API key in `.env` (`ANTHROPIC_API_KEY=...`) and restart.
+To check that the assistant works (with or without a key):
+
+```bash
+docker compose exec api python3 -m app.cli chat-test
+```
+
+If you change the website's port in `docker-compose.yml`, also set `FRONTEND_URL` in `.env`
+(for example `FRONTEND_URL=http://localhost:8081`), so that the links in e-mails open the right address.
 
 ## Live updates: GitHub → running website
 
@@ -160,6 +172,7 @@ Useful commands (run in `backend/`):
 |---|---|
 | `python -m app.cli scrape all` | scrape all stores now (no Celery needed) |
 | `python -m app.cli scrape igeek --categories cpu,gpu` | one store, some categories |
+| `python -m app.cli chat-test` | ask the assistant a few questions and check the answers |
 | `python -m app.cli rematch` | redo cross-store product matching after improving the rules – no scraping |
 | `python -m app.cli create-admin --email you@x.com --password ...` | make an admin |
 | `python -m app.cli export-snapshot` / `import-snapshot` | save / load the demo data |
@@ -210,8 +223,17 @@ sends the results back, and the final answer references products as `[[product:I
 frontend turns into live price links. Settings: `CHAT_MODEL` (default `claude-opus-5-5`),
 `CHAT_EFFORT` (default `low` – fast replies), `CHAT_FALLBACKS` (default on: if a safety classifier
 wrongly declines a request, the API retries it on a fallback model). The endpoint is rate limited
-per user/IP. Without a key, or if the API is unreachable, a rule-based assistant that understands
-budgets, use cases and resolutions in English and Arabic answers with the same recommender.
+per user/IP.
+
+Without a key, or if the API is unreachable, the rule-based assistant answers in English or Arabic from
+the same data. `chat_language.py` reads a message (budget, categories, model names, parts the user owns),
+`chat_offline.py` decides what is being asked, remembering the conversation, and writes the reply, and
+`chat_knowledge.py` holds the explanations. `chat_tools.py` has the database lookups that both modes share.
+
+### Shops
+`app/routers/shops.py` – a user has one shop (`shops` table), and `listings.shop_id` links items to it. New
+listings go into the seller's shop unless they untick the box. Closing a shop keeps its items as normal
+listings. Phone numbers are shown to logged-in visitors only.
 
 ## API overview
 Full interactive docs at `/docs` (use **Authorize** to log in).
@@ -225,6 +247,7 @@ Full interactive docs at `/docs` (use **Authorize** to log in).
 | Builder | `POST /api/builds/check`, `POST /api/builds/recommend` |
 | Assistant | `POST /api/chat` |
 | Marketplace | `GET/POST /api/listings`, `GET/PATCH/DELETE /api/listings/{id}`, `POST /api/listings/{id}/images`, `DELETE /api/listings/{id}/images/{image_id}` |
+| Shops | `GET/POST /api/shops`, `GET/PATCH/DELETE /api/shops/{slug}`, `POST /api/shops/{slug}/logo`, `POST /api/shops/{slug}/cover`, `POST /api/shops/{slug}/add-listings`, items: `GET /api/listings?shop={slug}` |
 | Users | `GET /api/users/{username}`, `PATCH /api/users/me`, `POST /api/users/me/avatar`, `POST /api/users/me/password` |
 | Admin | `GET /api/admin/stats`, `GET /api/admin/scrape-runs`, `POST /api/admin/scrape` |
 
@@ -233,12 +256,13 @@ Full interactive docs at `/docs` (use **Authorize** to log in).
 ```bash
 cd backend
 createdb -U rigradar rigradar_test       # once (or set TEST_DATABASE_URL)
-pytest                                   # 49 tests
+pytest                                   # 140 tests
 ```
 
 They cover the three parsers (on real saved store pages), robots.txt rules, title normalisation and
 matching, the scrape pipeline, price alerts, the HTTP API (auth, catalog, wishlist, notifications,
-marketplace with image uploads, builder) and the chatbot's tool loop (with a stub Claude client –
+marketplace with image uploads, shops, builder), the offline assistant (whole conversations in English
+and Arabic) and the chatbot's tool loop (with a stub Claude client –
 no API key or network needed).
 
 ## Project structure
@@ -250,16 +274,16 @@ backend/
     config.py            settings (.env)    schemas.py     API request/response shapes
     celery_app.py        Celery + schedule  tasks.py       background jobs
     cli.py               command line       seed.py        admin, demo data, snapshot
-    routers/             HTTP endpoints (auth, catalog, wishlist, notifications, marketplace, builds, chat, admin)
-    services/            alerts, e-mail, recommender, compatibility, chatbot, uploads, rate limit
+    routers/             HTTP endpoints (auth, catalog, wishlist, notifications, marketplace, shops, builds, chat, admin)
+    services/            alerts, e-mail, recommender, compatibility, chatbot + chat_*, uploads, rate limit
     scraping/            base (polite browser), robots, igeek, compujordan, oriental,
-                         normalize, matching, pipeline, runner, rematch
+                         normalize, accessories, matching, pipeline, runner, rematch
     data/                specs_db.py (CPU/GPU reference data), sample_snapshot.json.gz
   alembic/               database migrations
   tests/                 pytest suite + real page fixtures
 frontend/
   src/pages/             Home, Browse, ProductPage, Builder, Assistant, Wishlist, Notifications,
-                         Marketplace, ListingPage, ListingForm, Profile, Settings, Auth, Admin
+                         Marketplace, ListingPage, ListingForm, Shops, ShopPage, ShopForm, Profile, Settings, Auth, Admin
   src/components/        Layout, ProductCard, PriceHistoryChart, WishlistButton, BuildSummary, ui
   src/lib/               api client, auth, formatting, builder state
 docs/                    SCRAPING.md, screenshots

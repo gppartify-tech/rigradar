@@ -104,6 +104,10 @@ class OrientalScraper(BaseScraper):
         "psu": ["/power-supplies"],
         "case": ["/computer-cases"],
         "cooler": ["/cpu-cooler"],  # includes both air and liquid coolers
+        "monitor": ["/computer-monitors"],
+        "keyboard": ["/keyboard"],  # keyboard + mouse sets are listed in both, so keyboards come first
+        "mouse": ["/mouse"],
+        "headset": ["/gaming-headset", "/headset"],
     }
 
     def scrape_location(self, browser: PoliteBrowser, category: str, location: str) -> list[ScrapedItem]:
@@ -121,4 +125,6 @@ class OrientalScraper(BaseScraper):
             items.extend(batch)
             if not batch:
                 break
+        else:
+            self.truncated = self.truncated or bool(url and url not in visited)
         return items

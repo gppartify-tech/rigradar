@@ -5,7 +5,7 @@ import { ProductCard } from "../components/ProductCard";
 import WishlistButton from "../components/WishlistButton";
 import { ErrorBox, PageLoader, ProductImage, StockBadge, StoreBadge } from "../components/ui";
 import { useBuild } from "../lib/build";
-import { CATEGORY, formatPrice, specLabel, specValue, timeAgo } from "../lib/format";
+import { CATEGORY, PART_CATEGORIES, formatPrice, specLabel, specValue, timeAgo } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
 function OffersTable({ product }) {
@@ -90,6 +90,7 @@ export default function ProductPage() {
   if (error) return <div className="container-page py-10"><ErrorBox error={error} /></div>;
   if (!product) return null;
   const category = CATEGORY[product.category];
+  const isPart = PART_CATEGORIES.some((c) => c.slug === product.category); // accessories don't go in the PC
   const inBuild = build[product.category] === product.id;
 
   return (
@@ -128,9 +129,11 @@ export default function ProductPage() {
                 </a>
               )}
               <WishlistButton product={product} wishlist={product.wishlist} onChange={(w) => setData((p) => ({ ...p, wishlist: w }))} />
-              <button className="btn btn-secondary" onClick={() => setPart(product.category, product.id)} disabled={inBuild}>
-                <Wrench className="h-4 w-4" /> {inBuild ? "In your build" : "Add to build"}
-              </button>
+              {isPart && (
+                <button className="btn btn-secondary" onClick={() => setPart(product.category, product.id)} disabled={inBuild}>
+                  <Wrench className="h-4 w-4" /> {inBuild ? "In your build" : "Add to build"}
+                </button>
+              )}
             </div>
             {inBuild && <Link to="/builder" className="link mt-3 inline-block text-sm">Open the PC builder →</Link>}
           </div>
@@ -139,7 +142,7 @@ export default function ProductPage() {
             <Link to={`/marketplace?product_id=${product.id}`} className="card mt-4 flex items-center gap-3 p-4 hover:border-indigo-200 dark:hover:border-indigo-500/30">
               <ShoppingBag className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
               <span className="text-sm">
-                <span className="font-semibold">{product.marketplace_count} used</span> listing{product.marketplace_count === 1 ? "" : "s"} for this part on the marketplace
+                <span className="font-semibold">{product.marketplace_count} used</span> listing{product.marketplace_count === 1 ? "" : "s"} for this item on the marketplace
               </span>
             </Link>
           )}

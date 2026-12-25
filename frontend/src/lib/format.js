@@ -1,6 +1,9 @@
-import { Box, CircuitBoard, Cpu, Fan, Gpu, HardDrive, MemoryStick, PlugZap } from "lucide-react";
+import {
+  Box, CircuitBoard, Cpu, Fan, Gpu, HardDrive, Headphones, Keyboard, MemoryStick, Monitor, Mouse, PlugZap,
+} from "lucide-react";
 
-export const CATEGORIES = [
+// Parts that go inside a PC (the PC Builder has one slot for each).
+export const PART_CATEGORIES = [
   { slug: "cpu", name: "Processors", singular: "CPU", icon: Cpu },
   { slug: "gpu", name: "Graphics Cards", singular: "Graphics card", icon: Gpu },
   { slug: "motherboard", name: "Motherboards", singular: "Motherboard", icon: CircuitBoard },
@@ -10,6 +13,13 @@ export const CATEGORIES = [
   { slug: "case", name: "Cases", singular: "Case", icon: Box },
   { slug: "cooler", name: "CPU Coolers", singular: "CPU cooler", icon: Fan },
 ];
+export const ACCESSORY_CATEGORIES = [
+  { slug: "monitor", name: "Monitors", singular: "Monitor", icon: Monitor },
+  { slug: "mouse", name: "Mice", singular: "Mouse", icon: Mouse },
+  { slug: "keyboard", name: "Keyboards", singular: "Keyboard", icon: Keyboard },
+  { slug: "headset", name: "Headsets", singular: "Headset", icon: Headphones },
+];
+export const CATEGORIES = [...PART_CATEGORIES, ...ACCESSORY_CATEGORIES];
 export const CATEGORY = Object.fromEntries(CATEGORIES.map((c) => [c.slug, c]));
 
 export const CONDITIONS = {
@@ -107,6 +117,24 @@ export const SPEC_FORMAT = {
   radiator_mm: ["Radiator", (v) => `${v} mm`],
   tdp_rating_w: ["Rated for", (v) => `${v} W`],
   color: ["Colour"],
+  size_in: ["Screen size", (v) => `${v}"`],
+  resolution: ["Resolution"],
+  refresh_hz: ["Refresh rate", (v) => `${v} Hz`],
+  panel: ["Panel"],
+  curved: ["Curved", yesNo],
+  response_ms: ["Response time", (v) => `${v} ms`],
+  connection: ["Connection"],
+  dpi: ["Max. DPI", (v) => Number(v).toLocaleString("en-US")],
+  weight_g: ["Weight", (v) => `${v} g`],
+  shape: ["Shape"],
+  sensor: ["Sensor"],
+  gaming: ["Made for gaming", yesNo],
+  switch_type: ["Key type"],
+  switch: ["Switches"],
+  layout: ["Layout"],
+  with_mouse: ["Includes a mouse", yesNo],
+  noise_cancelling: ["Noise cancelling", yesNo],
+  surround: ["Surround sound", yesNo],
 };
 
 export function specLabel(key) {
@@ -128,13 +156,19 @@ const HIGHLIGHTS = {
   psu: ["wattage", "efficiency", "modular"],
   case: ["form_factor"],
   cooler: ["cooler_type", "radiator_mm"],
+  monitor: ["size_in", "resolution", "refresh_hz", "panel"],
+  mouse: ["connection", "dpi", "shape"],
+  keyboard: ["switch_type", "layout", "connection"],
+  headset: ["connection", "noise_cancelling"],
 };
+// Yes/no specs are shown by name, and only when the answer is yes.
+const FLAG_LABEL = { wifi: "Wi-Fi", noise_cancelling: "Noise cancelling" };
 
 export function specHighlights(product) {
   const specs = product?.specs || {};
   return (HIGHLIGHTS[product?.category] || [])
-    .filter((k) => specs[k] !== undefined && specs[k] !== null && !(k === "wifi" && !specs[k]))
-    .map((k) => (k === "wifi" ? "Wi-Fi" : specValue(k, specs[k])));
+    .filter((k) => specs[k] !== undefined && specs[k] !== null && !(FLAG_LABEL[k] && !specs[k]))
+    .map((k) => FLAG_LABEL[k] || specValue(k, specs[k]));
 }
 
 export function storeDot(store) {

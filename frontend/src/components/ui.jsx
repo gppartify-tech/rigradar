@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Info, Keyboard, Laptop, Loader2, Monitor, Package, PcCase, X,
+  AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert, Info, Joystick, Laptop, Loader2, Package, PcCase, X,
 } from "lucide-react";
 import { CATEGORY, storeDot } from "../lib/format";
 
@@ -90,8 +90,8 @@ export function IssueList({ issues }) {
   );
 }
 
-// Marketplace ads can also be whole PCs, laptops, monitors...
-const EXTRA_ICONS = { pc: PcCase, laptop: Laptop, monitor: Monitor, peripheral: Keyboard, other: Package };
+// Marketplace ads can also be whole PCs, laptops and other gear.
+const EXTRA_ICONS = { pc: PcCase, laptop: Laptop, peripheral: Joystick, other: Package };
 
 export function ProductImage({ src, category, alt = "", className = "" }) {
   const [failed, setFailed] = useState(false);
@@ -123,6 +123,17 @@ export function Avatar({ user, size = "h-10 w-10", className = "" }) {
   return (
     <div className={`${size} flex items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-500/20 font-semibold text-indigo-700 dark:text-indigo-300 ${className}`}>
       {initials}
+    </div>
+  );
+}
+
+export function ShopLogo({ shop, size = "h-10 w-10", className = "" }) {
+  if (shop?.logo_url) {
+    return <img src={shop.logo_url} alt="" className={`${size} shrink-0 rounded-2xl bg-white object-cover ${className}`} />;
+  }
+  return (
+    <div className={`${size} flex shrink-0 items-center justify-center rounded-2xl bg-indigo-100 font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 ${className}`}>
+      {(shop?.name || "?").trim().slice(0, 1).toUpperCase() || "?"}
     </div>
   );
 }

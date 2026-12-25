@@ -1,10 +1,10 @@
 import { Link, useSearchParams } from "react-router";
-import { MapPin, Plus, Search, ShoppingBag } from "lucide-react";
+import { MapPin, Plus, Search, ShoppingBag, Store } from "lucide-react";
 import { EmptyState, ErrorBox, PageLoader, Pagination, ProductImage } from "../components/ui";
 import { CONDITIONS, formatPrice, timeAgo } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
-export function ListingCard({ listing }) {
+export function ListingCard({ listing, showShop = true }) {
   return (
     <Link to={`/marketplace/${listing.id}`} className="card group overflow-hidden transition hover:-translate-y-0.5 hover:shadow-md">
       <div className="relative">
@@ -24,6 +24,11 @@ export function ListingCard({ listing }) {
           {listing.city && <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3" /> {listing.city}</span>}
           <span>· {timeAgo(listing.created_at)}</span>
         </div>
+        {showShop && listing.shop && (
+          <div className="mt-2 flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
+            <Store className="h-3.5 w-3.5 shrink-0" /> <span className="line-clamp-1" dir="auto">{listing.shop.name}</span>
+          </div>
+        )}
       </div>
     </Link>
   );
@@ -50,7 +55,10 @@ export default function Marketplace() {
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Marketplace</h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Used and new parts sold by Partify members across Jordan.</p>
         </div>
-        <Link to="/marketplace/new" className="btn btn-primary"><Plus className="h-4 w-4" /> Sell an item</Link>
+        <div className="flex gap-2">
+          <Link to="/shops" className="btn btn-secondary"><Store className="h-4 w-4" /> Browse shops</Link>
+          <Link to="/marketplace/new" className="btn btn-primary"><Plus className="h-4 w-4" /> Sell an item</Link>
+        </div>
       </div>
 
       <div className="card mt-6 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5">

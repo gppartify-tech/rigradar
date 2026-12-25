@@ -18,9 +18,13 @@ FACET_SPECS: dict[str, list[str]] = {
     "psu": ["wattage", "efficiency", "modular"],
     "case": ["form_factor"],
     "cooler": ["cooler_type", "radiator_mm"],
+    "monitor": ["size_in", "resolution", "refresh_hz", "panel", "curved"],
+    "mouse": ["connection", "shape", "gaming", "color"],
+    "keyboard": ["connection", "switch_type", "layout", "gaming", "color"],
+    "headset": ["connection", "noise_cancelling", "surround", "gaming", "color"],
 }
 # Which spec is the "performance" number for a category.
-SCORE_SPEC = {"gpu": "score", "cpu": "gaming_score"}
+SCORE_SPEC = {"gpu": "score", "cpu": "gaming_score", "monitor": "refresh_hz"}
 
 SORTS = ("relevance", "price_asc", "price_desc", "name", "newest", "stores", "performance")
 

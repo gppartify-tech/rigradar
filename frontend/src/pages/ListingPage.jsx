@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CalendarDays, CheckCircle2, Eye, Lock, Mail, MapPin, Pencil, Phone, Tag, Trash2 } from "lucide-react";
-import { Avatar, ErrorBox, PageLoader, ProductImage, StoreBadge } from "../components/ui";
+import { Avatar, ErrorBox, PageLoader, ProductImage, ShopLogo, StoreBadge } from "../components/ui";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { CONDITIONS, formatDate, formatPrice, timeAgo } from "../lib/format";
@@ -92,6 +92,15 @@ export default function ListingPage() {
                 <div className="text-xs text-slate-500 dark:text-slate-400">@{listing.seller.username} · member since {formatDate(listing.seller.created_at)}</div>
               </div>
             </Link>
+            {listing.shop && (
+              <Link to={`/shops/${listing.shop.slug}`} className="mt-4 flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-indigo-300 dark:border-slate-800 dark:hover:border-indigo-500/40">
+                <ShopLogo shop={listing.shop} />
+                <div className="min-w-0 flex-1">
+                  <div className="line-clamp-1 text-sm font-semibold" dir="auto">{listing.shop.name}</div>
+                  <div className="link text-xs">See everything in this shop →</div>
+                </div>
+              </Link>
+            )}
             {listing.seller_contact ? (
               <div className="mt-4 space-y-2 text-sm">
                 {listing.seller_contact.phone && (

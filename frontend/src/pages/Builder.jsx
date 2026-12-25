@@ -5,7 +5,7 @@ import { ErrorBox, IssueList, Modal, ProductImage, Spinner, StockBadge, StoreBad
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useBuild } from "../lib/build";
-import { CATEGORIES, formatPrice, specHighlights } from "../lib/format";
+import { PART_CATEGORIES, formatPrice, specHighlights } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
 const USE_CASES = [
@@ -205,7 +205,7 @@ export default function Builder() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="card divide-y divide-slate-100 dark:divide-slate-800">
-          {CATEGORIES.map((cat) => {
+          {PART_CATEGORIES.map((cat) => {
             const part = partFor(cat.slug);
             const Icon = cat.icon;
             return (

@@ -9,8 +9,9 @@ import { useApi } from "../lib/useApi";
 const KEY = "partify_chat";
 const SUGGESTIONS = [
   "I want a gaming PC for about 1200 JOD, mostly Valorant and Warzone at 1440p",
-  "What's the cheapest RTX 5060 right now?",
-  "Build me a video editing PC for 2000 JD",
+  "Full gaming setup for 1500 JOD with monitor, mouse and keyboard",
+  "Best wireless mouse under 40 JOD",
+  "What power supply do I need for an RTX 5070?",
   "بدي جهاز ألعاب بميزانية 1000 دينار",
   "Is a Ryzen 7 7800X3D worth it over a Ryzen 5 7600 for gaming?",
 ];
@@ -57,6 +58,7 @@ export default function Assistant() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const bottom = useRef(null);
+  const latest = useRef(null);
   const { data: meta } = useApi("/meta");
 
   useEffect(() => {
@@ -65,7 +67,10 @@ export default function Assistant() {
     } catch {
       /* ignore */
     }
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    // A long answer (text + product cards) is shown from its first line, not from its end.
+    const answered = !busy && messages.at(-1)?.role === "assistant";
+    if (answered) latest.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
 
   const send = async (text) => {
@@ -133,7 +138,9 @@ export default function Assistant() {
             </div>
           </div>
         )}
-        {messages.map((m, i) => <Message key={i} message={m} />)}
+        {messages.map((m, i) => (
+          <div key={i} ref={i === messages.length - 1 ? latest : null}><Message message={m} /></div>
+        ))}
         {busy && (
           <div className="flex gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-white"><Bot className="h-4 w-4" /></div>

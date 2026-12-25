@@ -11,6 +11,7 @@ const SORTS = [
   { value: "price_desc", label: "Highest price" },
   { value: "stores", label: "Sold by most stores" },
   { value: "performance", label: "Fastest first", only: ["cpu", "gpu"] },
+  { value: "performance", label: "Highest refresh rate", only: ["monitor"] },
   { value: "newest", label: "Newest" },
   { value: "name", label: "Name" },
 ];
@@ -147,7 +148,7 @@ export default function Browse() {
           )}
           <select className="input w-auto py-2" value={sort} onChange={(e) => update({ sort: e.target.value })} aria-label="Sort by">
             {SORTS.filter((s) => !s.only || s.only.includes(category)).map((s) => (
-              <option key={s.value} value={s.value}>{s.label}</option>
+              <option key={s.label} value={s.value}>{s.label}</option>
             ))}
           </select>
         </div>
@@ -163,7 +164,7 @@ export default function Browse() {
           <ErrorBox error={error} />
           {!data && loading && <PageLoader />}
           {data && data.items.length === 0 && (
-            <EmptyState icon={PackageSearch} title="No parts match">
+            <EmptyState icon={PackageSearch} title="Nothing matches">
               Try removing a filter, or search for a shorter name (e.g. “4060” instead of the full model).
             </EmptyState>
           )}

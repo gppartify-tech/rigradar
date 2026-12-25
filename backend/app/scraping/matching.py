@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Product
+from app.scraping.accessories import UNIDENTIFIED
 from app.scraping.normalize import ParsedPart
 
 # Minimum fuzzy similarity of the model words, per category.
@@ -31,6 +32,12 @@ THRESHOLDS = {
     "psu": 85,
     "case": 87,
     "cooler": 87,
+    # Accessory names differ by one short word ("Superlight 2" / "Superlight 2 SE"), so the model
+    # words have to be identical; monitors are identified by their model code alone.
+    "monitor": 100,
+    "mouse": 100,
+    "keyboard": 100,
+    "headset": 100,
 }
 # Words too generic to identify a product line on their own: "OC" must not match "WINDFORCE OC".
 GENERIC_WORDS = {"oc", "gaming", "rgb", "argb", "edition", "pro", "plus", "v2", "x", "a", "e"}
@@ -38,6 +45,9 @@ GENERIC_WORDS = {"oc", "gaming", "rgb", "argb", "edition", "pro", "plus", "v2", 
 
 def words_match(a: str, b: str, threshold: int) -> tuple[bool, float]:
     set_a, set_b = set(a.split()), set(b.split())
+    if threshold >= 100:
+        same = set_a == set_b and UNIDENTIFIED not in set_a
+        return same, 100.0 if same else 0.0
     if not set_a and not set_b:
         return True, 100.0
     if not set_a or not set_b:
