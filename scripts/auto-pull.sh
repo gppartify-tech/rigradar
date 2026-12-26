@@ -12,12 +12,18 @@ cd "$(dirname "$0")/.." || exit 1
 echo "Watching GitHub for new commits on main every ${INTERVAL}s (Ctrl+C to stop)"
 while true; do
   if git fetch -q origin main 2>/dev/null; then
-    if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+    # "behind" = commits only on GitHub, "ahead" = commits only in this folder
+    behind=$(git rev-list --count HEAD..origin/main)
+    ahead=$(git rev-list --count origin/main..HEAD)
+    if [ "$behind" -gt 0 ] && [ "$ahead" -gt 0 ]; then
+      echo "$(date +%T) NOT UPDATING: this folder has $ahead commit(s) that GitHub doesn't have."
+      echo "         To see them: git log --oneline origin/main..HEAD"
+    elif [ "$behind" -gt 0 ]; then
       echo "$(date +%T) new changes on GitHub - pulling..."
       if git pull --ff-only -q origin main; then
         echo "$(date +%T) updated to: $(git log -1 --format='%h %s')"
       else
-        echo "$(date +%T) pull failed - you probably edited files in this folder. Run 'git status'."
+        echo "$(date +%T) NOT UPDATING: a file edited in this folder is in the way. Run 'git status'."
       fi
     fi
   else

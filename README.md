@@ -113,8 +113,8 @@ To check that the assistant works (with or without a key):
 docker compose exec api python3 -m app.cli chat-test
 ```
 
-If you change the website's port in `docker-compose.yml`, also set `FRONTEND_URL` in `.env`
-(for example `FRONTEND_URL=http://localhost:8081`), so that the links in e-mails open the right address.
+To run the website on another port, add `WEB_PORT=8081` to `.env` (links in e-mails follow it).
+Don't edit `docker-compose.yml` for this: a changed file in the folder can stop the live updates below.
 
 ## Live updates: GitHub → running website
 
