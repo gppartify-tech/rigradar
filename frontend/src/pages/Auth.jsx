@@ -1,19 +1,38 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Radar } from "lucide-react";
+import { Bell, Radar, Store, Wrench } from "lucide-react";
 import { ErrorBox, Field } from "../components/ui";
 import { useAuth } from "../lib/auth";
 
+const PERKS = [
+  [Bell, "Price alerts", "We tell you when a part reaches your price."],
+  [Wrench, "Whole-build tracking", "Plan a PC and follow the price of every part."],
+  [Store, "Your own shop", "List what you sell on a page anyone can open."],
+];
+
 function AuthCard({ title, subtitle, children }) {
   return (
-    <div className="flex min-h-[70vh] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="mb-6 text-center">
-          <span className="inline-flex rounded-2xl bg-indigo-600 p-3 text-white"><Radar className="h-6 w-6" /></span>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight">{title}</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>
+    <div className="container-page py-10 sm:py-14">
+      <div className="card mx-auto grid max-w-4xl overflow-hidden lg:grid-cols-[1fr_1.2fr]">
+        <aside className="hidden bg-brand-900 p-8 text-white lg:block dark:bg-brand-950">
+          <Radar className="h-10 w-10 text-accent-400" aria-hidden="true" />
+          <ul className="mt-10 space-y-6">
+            {PERKS.map(([Icon, name, text]) => (
+              <li key={name} className="flex gap-3">
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand-300" aria-hidden="true" />
+                <span>
+                  <span className="block font-display font-bold">{name}</span>
+                  <span className="text-sm text-brand-100">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+        <div className="p-6 sm:p-10">
+          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+          <p className="mb-6 mt-1 text-sm text-ink-600 dark:text-ink-300">{subtitle}</p>
+          {children}
         </div>
-        <div className="card p-6">{children}</div>
       </div>
     </div>
   );
@@ -53,7 +72,7 @@ export function Login() {
         <ErrorBox error={error} />
         <button className="btn btn-primary w-full" disabled={busy}>{busy ? "Logging in…" : "Log in"}</button>
       </form>
-      <p className="mt-4 text-center text-sm text-slate-500 dark:text-slate-400">
+      <p className="mt-4 text-center text-sm text-ink-500 dark:text-ink-400">
         New here? <Link to={`/register?next=${encodeURIComponent(next)}`} className="link">Create an account</Link>
       </p>
     </AuthCard>
@@ -93,7 +112,7 @@ export function Register() {
         <ErrorBox error={error} />
         <button className="btn btn-primary w-full" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
       </form>
-      <p className="mt-4 text-center text-sm text-slate-500 dark:text-slate-400">
+      <p className="mt-4 text-center text-sm text-ink-500 dark:text-ink-400">
         Already have an account? <Link to={`/login?next=${encodeURIComponent(next)}`} className="link">Log in</Link>
       </p>
     </AuthCard>

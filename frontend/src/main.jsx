@@ -1,6 +1,9 @@
 import { lazy, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/noto-sans-arabic";
+import "@fontsource-variable/space-grotesk";
 import "./index.css";
 import Layout from "./components/Layout";
 import { PageLoader } from "./components/ui";

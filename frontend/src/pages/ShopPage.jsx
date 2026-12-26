@@ -6,7 +6,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { formatDate } from "../lib/format";
 import { useApi } from "../lib/useApi";
-import { ListingCard } from "./Marketplace";
+import { ListingCard } from "../components/ListingCard";
 
 function ShareButton() {
   const [copied, setCopied] = useState(false);
@@ -63,7 +63,7 @@ export default function ShopPage() {
     }
   };
   const tab = (active) =>
-    `shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${active ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"}`;
+    `shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ${active ? "bg-brand-700 text-white" : "bg-ink-100 text-ink-700 hover:bg-ink-200 dark:bg-ink-800 dark:text-ink-200 dark:hover:bg-ink-700"}`;
 
   return (
     <div className="container-page py-8">
@@ -71,26 +71,26 @@ export default function ShopPage() {
         {shop.cover_url ? (
           <img src={shop.cover_url} alt="" className="h-36 w-full object-cover sm:h-52" />
         ) : (
-          <div className="h-28 bg-gradient-to-br from-indigo-500 to-violet-600 dark:from-indigo-700 dark:to-violet-900 sm:h-36" />
+          <div className="h-28 shop-cover sm:h-36" />
         )}
         <div className="p-5 sm:p-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <ShopLogo shop={shop} size="h-24 w-24" className="-mt-16 border-4 border-white text-3xl dark:border-slate-900 sm:-mt-20" />
+            <ShopLogo shop={shop} size="h-24 w-24" className="-mt-16 border-4 border-white text-3xl dark:border-ink-900 sm:-mt-20" />
             <div className="flex flex-wrap gap-2">
               <ShareButton />
               {isOwner && <Link to="/shops/edit" className="btn btn-secondary btn-sm"><Pencil className="h-4 w-4" /> Edit shop</Link>}
               {isOwner && <Link to="/marketplace/new" className="btn btn-primary btn-sm"><Plus className="h-4 w-4" /> Add an item</Link>}
             </div>
           </div>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight sm:text-3xl" dir="auto">{shop.name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="page-title mt-3" dir="auto">{shop.name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-500 dark:text-ink-400">
             <Link to={`/u/${shop.owner.username}`} className="link">by {shop.owner.display_name}</Link>
             {(shop.address || shop.city) && (
               <span className="flex items-center gap-1"><MapPin className="h-4 w-4 shrink-0" /> <span dir="auto">{[shop.address, shop.city].filter(Boolean).join(", ")}</span></span>
             )}
             <span className="flex items-center gap-1"><CalendarDays className="h-4 w-4" /> Open since {formatDate(shop.created_at)}</span>
           </div>
-          {shop.description && <p className="mt-4 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-200" dir="auto">{shop.description}</p>}
+          {shop.description && <p className="mt-4 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-ink-700 dark:text-ink-200" dir="auto">{shop.description}</p>}
           <div className="mt-4 flex flex-wrap gap-2">
             {shop.phone && <a href={`tel:${shop.phone}`} className="btn btn-secondary btn-sm"><Phone className="h-4 w-4" /> {shop.phone}</a>}
             {!shop.phone && shop.has_phone && (
@@ -104,7 +104,7 @@ export default function ShopPage() {
       </div>
 
       {isOwner && shop.unlinked_count > 0 && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-5 py-4 text-sm text-indigo-900 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-100">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4 text-sm text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-100">
           <span>{shop.unlinked_count === 1 ? "1 of your listings isn't" : `${shop.unlinked_count} of your listings aren't`} in the shop yet.</span>
           <button className="btn btn-primary btn-sm" onClick={addExisting}>Add {shop.unlinked_count === 1 ? "it" : "them all"} to the shop</button>
         </div>
@@ -127,7 +127,7 @@ export default function ShopPage() {
               update({ q: new FormData(e.currentTarget).get("q").trim() });
             }}
           >
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500 dark:text-ink-400" />
             <input name="q" defaultValue={params.get("q") || ""} placeholder="Search this shop…" className="input py-1.5 pl-9" aria-label="Search this shop" />
           </form>
           <select className="input w-auto py-1.5" value={params.get("sort") || "newest"} onChange={(e) => update({ sort: e.target.value })} aria-label="Sort">

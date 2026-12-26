@@ -5,13 +5,27 @@ import {
 import { CATEGORY, storeDot } from "../lib/format";
 
 export function Spinner({ className = "" }) {
-  return <Loader2 className={`h-5 w-5 animate-spin text-indigo-600 dark:text-indigo-400 ${className}`} aria-label="Loading" />;
+  return <Loader2 className={`h-5 w-5 animate-spin text-brand-700 dark:text-brand-400 ${className}`} aria-label="Loading" />;
 }
 
 export function PageLoader() {
   return (
     <div className="flex justify-center py-24">
       <Spinner className="h-8 w-8" />
+    </div>
+  );
+}
+
+// Title block at the top of a page: small label, big heading, one line of explanation, actions on the right.
+export function PageHeader({ eyebrow, title, children, actions }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h1 className="page-title mt-1">{title}</h1>
+        {children && <p className="mt-2 max-w-2xl text-sm text-ink-600 dark:text-ink-300">{children}</p>}
+      </div>
+      {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div>}
     </div>
   );
 }
@@ -29,11 +43,11 @@ export function ErrorBox({ error, className = "" }) {
 export function EmptyState({ icon: Icon = Info, title, children, action }) {
   return (
     <div className="card flex flex-col items-center px-6 py-14 text-center">
-      <div className="mb-4 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 p-3 text-indigo-600 dark:text-indigo-400">
+      <div className="mb-4 rounded-2xl bg-brand-50 dark:bg-brand-500/10 p-3 text-brand-700 dark:text-brand-400">
         <Icon className="h-7 w-7" />
       </div>
-      <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-50">{title}</h3>
-      {children && <p className="mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">{children}</p>}
+      <h3 className="text-lg font-semibold text-ink-900 dark:text-ink-50">{title}</h3>
+      {children && <p className="mt-1 max-w-md text-sm text-ink-500 dark:text-ink-400">{children}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -43,7 +57,7 @@ export function EmptyState({ icon: Icon = Info, title, children, action }) {
 export function StoreBadge({ store, className = "" }) {
   if (!store) return null;
   return (
-    <span className={`inline-flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-200 ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 text-sm text-ink-700 dark:text-ink-200 ${className}`}>
       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: storeDot(store) }} />
       {store.name}
     </span>
@@ -53,13 +67,13 @@ export function StoreBadge({ store, className = "" }) {
 export function StockBadge({ inStock, compact = false }) {
   if (inStock) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+      <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/10 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:text-brand-300">
         <CheckCircle2 className="h-3.5 w-3.5" /> {compact ? "In stock" : "In stock"}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+    <span className="inline-flex items-center gap-1 rounded-full bg-ink-100 dark:bg-ink-800 px-2 py-0.5 text-xs font-semibold text-ink-500 dark:text-ink-400">
       <X className="h-3.5 w-3.5" /> Out of stock
     </span>
   );
@@ -98,7 +112,7 @@ export function ProductImage({ src, category, alt = "", className = "" }) {
   const Icon = CATEGORY[category]?.icon || EXTRA_ICONS[category] || Package;
   if (!src || failed) {
     return (
-      <div className={`flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-400 ${className}`}>
+      <div className={`flex items-center justify-center bg-ink-100 dark:bg-ink-800 text-ink-500 dark:text-ink-400 ${className}`}>
         {Icon ? <Icon className="h-1/3 w-1/3" /> : null}
       </div>
     );
@@ -121,7 +135,7 @@ export function Avatar({ user, size = "h-10 w-10", className = "" }) {
     return <img src={user.avatar_url} alt="" className={`${size} rounded-full object-cover ${className}`} />;
   }
   return (
-    <div className={`${size} flex items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-500/20 font-semibold text-indigo-700 dark:text-indigo-300 ${className}`}>
+    <div className={`${size} flex items-center justify-center rounded-full bg-brand-100 dark:bg-brand-500/20 font-semibold text-brand-700 dark:text-brand-300 ${className}`}>
       {initials}
     </div>
   );
@@ -132,7 +146,7 @@ export function ShopLogo({ shop, size = "h-10 w-10", className = "" }) {
     return <img src={shop.logo_url} alt="" className={`${size} shrink-0 rounded-2xl bg-white object-cover ${className}`} />;
   }
   return (
-    <div className={`${size} flex shrink-0 items-center justify-center rounded-2xl bg-indigo-100 font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 ${className}`}>
+    <div className={`${size} flex shrink-0 items-center justify-center rounded-2xl bg-brand-100 font-bold text-brand-700 dark:bg-brand-950 dark:text-brand-300 ${className}`}>
       {(shop?.name || "?").trim().slice(0, 1).toUpperCase() || "?"}
     </div>
   );
@@ -151,17 +165,17 @@ export function Modal({ open, onClose, title, children, wide = false }) {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink-900/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white dark:bg-slate-900 shadow-xl sm:rounded-2xl ${wide ? "sm:max-w-3xl" : "sm:max-w-md"}`}
+        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-2xl bg-white dark:bg-ink-900 shadow-xl sm:rounded-2xl ${wide ? "sm:max-w-3xl" : "sm:max-w-md"}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 px-5 py-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 px-5 py-4">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200" onClick={onClose} aria-label="Close">
+          <button className="rounded-lg p-1 text-ink-500 dark:text-ink-400 hover:bg-ink-100 dark:hover:bg-ink-800 hover:text-ink-700 dark:hover:text-ink-200" onClick={onClose} aria-label="Close">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -180,18 +194,18 @@ export function Pagination({ page, pages, onChange }) {
       <button className="btn btn-ghost btn-sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
         <ChevronLeft className="h-4 w-4" /> Prev
       </button>
-      {numbers[0] > 1 && <span className="px-2 text-slate-400">…</span>}
+      {numbers[0] > 1 && <span className="px-2 text-ink-500 dark:text-ink-400">…</span>}
       {numbers.map((n) => (
         <button
           key={n}
           onClick={() => onChange(n)}
           aria-current={n === page ? "page" : undefined}
-          className={`h-9 min-w-9 rounded-lg px-2 text-sm font-semibold ${n === page ? "bg-indigo-600 text-white" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"}`}
+          className={`h-9 min-w-9 rounded-lg px-2 text-sm font-semibold ${n === page ? "bg-brand-700 text-white" : "text-ink-600 dark:text-ink-300 hover:bg-ink-100 dark:hover:bg-ink-800"}`}
         >
           {n}
         </button>
       ))}
-      {numbers[numbers.length - 1] < pages && <span className="px-2 text-slate-400">…</span>}
+      {numbers[numbers.length - 1] < pages && <span className="px-2 text-ink-500 dark:text-ink-400">…</span>}
       <button className="btn btn-ghost btn-sm" disabled={page >= pages} onClick={() => onChange(page + 1)}>
         Next <ChevronRight className="h-4 w-4" />
       </button>
@@ -204,7 +218,7 @@ export function Field({ label, children, hint, error }) {
     <label className="block">
       <span className="label">{label}</span>
       {children}
-      {hint && !error && <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">{hint}</span>}
+      {hint && !error && <span className="mt-1 block text-xs text-ink-500 dark:text-ink-400">{hint}</span>}
       {error && <span className="mt-1 block text-xs text-rose-600 dark:text-rose-400">{error}</span>}
     </label>
   );

@@ -20,7 +20,7 @@ export default function ListingPage() {
   if (!listing) return null;
   const isOwner = user && (user.id === listing.seller.id || user.is_admin);
   const categoryName = meta?.listing_categories.find((c) => c.slug === listing.category)?.name;
-  const image = listing.images[active]?.url;
+  const image = listing.images[active]?.url || listing.cover_image;
   const saving = listing.product?.best_price ? listing.product.best_price - listing.price : null;
 
   const setStatus = async (status) => setData(await api(`/listings/${id}`, { method: "PATCH", body: { status } }));
@@ -32,16 +32,21 @@ export default function ListingPage() {
 
   return (
     <div className="container-page py-8">
-      <Link to="/marketplace" className="text-sm text-slate-500 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-300">← Marketplace</Link>
+      <Link to="/marketplace" className="text-sm text-ink-500 dark:text-ink-400 hover:text-brand-700 dark:hover:text-brand-300">← Marketplace</Link>
       <div className="mt-4 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <div className="card overflow-hidden">
+          <div className="card relative overflow-hidden">
             <ProductImage src={image} category={listing.category} alt={listing.title} className="aspect-[4/3] w-full object-contain" />
+            {!listing.images.length && listing.cover_image && (
+              <span className="absolute bottom-3 left-3 rounded-md bg-ink-900 px-2.5 py-1 text-xs font-semibold text-white">
+                Catalog photo, not the actual item
+              </span>
+            )}
           </div>
           {listing.images.length > 1 && (
             <div className="mt-3 flex gap-2 overflow-x-auto">
               {listing.images.map((img, i) => (
-                <button key={img.id} onClick={() => setActive(i)} className={`shrink-0 overflow-hidden rounded-xl border-2 ${i === active ? "border-indigo-600" : "border-transparent"}`}>
+                <button key={img.id} onClick={() => setActive(i)} className={`shrink-0 overflow-hidden rounded-xl border-2 ${i === active ? "border-brand-600" : "border-transparent"}`}>
                   <img src={img.url} alt="" className="h-16 w-20 object-cover" />
                 </button>
               ))}
@@ -49,19 +54,19 @@ export default function ListingPage() {
           )}
           <div className="card mt-6 p-5">
             <h2 className="font-semibold">Description</h2>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-200" dir="auto">{listing.description || "No description."}</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-700 dark:text-ink-200" dir="auto">{listing.description || "No description."}</p>
           </div>
         </div>
 
         <div className="space-y-4">
           <div className="card p-5">
             {listing.status !== "active" && (
-              <span className="mb-3 inline-block rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-bold uppercase text-white">{listing.status}</span>
+              <span className="mb-3 inline-block rounded-full bg-ink-900 px-2.5 py-0.5 text-xs font-bold uppercase text-white">{listing.status}</span>
             )}
-            <h1 className="text-2xl font-bold tracking-tight" dir="auto">{listing.title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl" dir="auto">{listing.title}</h1>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold">{formatPrice(listing.price)}</span>
-              {listing.negotiable && <span className="text-sm text-slate-500 dark:text-slate-400">negotiable</span>}
+              <span className="price text-4xl">{formatPrice(listing.price)}</span>
+              {listing.negotiable && <span className="text-sm text-ink-500 dark:text-ink-400">negotiable</span>}
             </div>
             <div className="mt-4 flex flex-wrap gap-2 text-sm">
               <span className="chip"><Tag className="h-3 w-3" /> {categoryName}</span>
@@ -71,7 +76,7 @@ export default function ListingPage() {
               <span className="chip"><Eye className="h-3 w-3" /> {listing.views} views</span>
             </div>
             {isOwner && (
-              <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
+              <div className="mt-5 flex flex-wrap gap-2 border-t border-ink-100 dark:border-ink-800 pt-4">
                 <Link to={`/marketplace/${id}/edit`} className="btn btn-secondary btn-sm"><Pencil className="h-4 w-4" /> Edit</Link>
                 {listing.status === "active" ? (
                   <button className="btn btn-secondary btn-sm" onClick={() => setStatus("sold")}>Mark as sold</button>
@@ -84,16 +89,16 @@ export default function ListingPage() {
           </div>
 
           <div className="card p-5">
-            <h2 className="text-sm font-semibold text-slate-500 dark:text-slate-400">Seller</h2>
-            <Link to={`/u/${listing.seller.username}`} className="mt-3 flex items-center gap-3 hover:text-indigo-700 dark:hover:text-indigo-300">
+            <h2 className="text-sm font-semibold text-ink-500 dark:text-ink-400">Seller</h2>
+            <Link to={`/u/${listing.seller.username}`} className="mt-3 flex items-center gap-3 hover:text-brand-700 dark:hover:text-brand-300">
               <Avatar user={listing.seller} size="h-12 w-12" />
               <div>
                 <div className="font-semibold">{listing.seller.display_name}</div>
-                <div className="text-xs text-slate-500 dark:text-slate-400">@{listing.seller.username} · member since {formatDate(listing.seller.created_at)}</div>
+                <div className="text-xs text-ink-500 dark:text-ink-400">@{listing.seller.username} · member since {formatDate(listing.seller.created_at)}</div>
               </div>
             </Link>
             {listing.shop && (
-              <Link to={`/shops/${listing.shop.slug}`} className="mt-4 flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:border-indigo-300 dark:border-slate-800 dark:hover:border-indigo-500/40">
+              <Link to={`/shops/${listing.shop.slug}`} className="mt-4 flex items-center gap-3 rounded-xl border border-ink-200 p-3 hover:border-brand-300 dark:border-ink-800 dark:hover:border-brand-500/40">
                 <ShopLogo shop={listing.shop} />
                 <div className="min-w-0 flex-1">
                   <div className="line-clamp-1 text-sm font-semibold" dir="auto">{listing.shop.name}</div>
@@ -113,14 +118,14 @@ export default function ListingPage() {
             ) : (
               <Link to={`/login?next=/marketplace/${id}`} className="btn btn-secondary mt-4 w-full"><Lock className="h-4 w-4" /> Log in to see contact details</Link>
             )}
-            <p className="mt-3 text-xs text-slate-400">Meet in a public place and test the part before paying.</p>
+            <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Meet in a public place and test the part before paying.</p>
           </div>
 
           {listing.product && (
-            <Link to={`/product/${listing.product.id}`} className="card block p-5 hover:border-indigo-200 dark:hover:border-indigo-500/30">
-              <h2 className="text-sm font-semibold text-slate-500 dark:text-slate-400">Compare with a new one</h2>
+            <Link to={`/product/${listing.product.id}`} className="card block p-5 card-link">
+              <h2 className="text-sm font-semibold text-ink-500 dark:text-ink-400">Compare with a new one</h2>
               <div className="mt-3 flex items-center gap-3">
-                <ProductImage src={listing.product.image_url} category={listing.product.category} className="h-14 w-14 rounded-lg border border-slate-100 dark:border-slate-800" />
+                <ProductImage src={listing.product.image_url} category={listing.product.category} className="h-14 w-14 rounded-lg border border-ink-100 dark:border-ink-800" />
                 <div className="min-w-0 flex-1">
                   <div className="line-clamp-1 text-sm font-medium">{listing.product.name}</div>
                   <div className="text-sm">
@@ -129,7 +134,7 @@ export default function ListingPage() {
                 </div>
               </div>
               {saving > 0 && (
-                <p className="mt-3 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-800 dark:text-emerald-200">
+                <p className="mt-3 rounded-lg bg-brand-50 dark:bg-brand-500/10 px-3 py-2 text-sm font-medium text-brand-800 dark:text-brand-200">
                   You save {formatPrice(saving)} ({Math.round((saving / listing.product.best_price) * 100)}%) vs. buying new
                 </p>
               )}

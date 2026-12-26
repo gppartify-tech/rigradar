@@ -13,15 +13,15 @@ export default function BuildSummary({ build }) {
   };
   return (
     <div className="card overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 px-4 py-3">
+      <div className="flex items-center justify-between gap-3 border-b border-ink-100 dark:border-ink-800 bg-ink-50 dark:bg-ink-800/50 px-4 py-3">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Suggested build</div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">Suggested build</div>
           <div className="tabular text-lg font-bold">
-            {formatPrice(build.total_price)} <span className="text-sm font-normal text-slate-500 dark:text-slate-400">/ budget {formatPrice(build.budget)}</span>
+            {formatPrice(build.total_price)} <span className="text-sm font-normal text-ink-500 dark:text-ink-400">/ budget {formatPrice(build.budget)}</span>
           </div>
         </div>
         {build.compatible ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/10 px-2.5 py-1 text-xs font-semibold text-brand-700 dark:text-brand-300">
             <CheckCircle2 className="h-3.5 w-3.5" /> Compatible
           </span>
         ) : (
@@ -30,13 +30,13 @@ export default function BuildSummary({ build }) {
           </span>
         )}
       </div>
-      <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+      <ul className="divide-y divide-ink-100 dark:divide-ink-800">
         {build.parts.map((part) => (
           <li key={part.category} className="flex items-center gap-3 px-4 py-2.5">
-            <ProductImage src={part.product.image_url} category={part.category} className="h-10 w-10 rounded-lg border border-slate-100 dark:border-slate-800" />
+            <ProductImage src={part.product.image_url} category={part.category} className="h-10 w-10 rounded-lg border border-ink-100 dark:border-ink-800" />
             <div className="min-w-0 flex-1">
-              <div className="text-xs text-slate-500 dark:text-slate-400">{CATEGORY[part.category]?.singular}</div>
-              <Link to={`/product/${part.product.id}`} className="line-clamp-1 text-sm font-medium hover:text-indigo-700 dark:hover:text-indigo-300">
+              <div className="text-xs text-ink-500 dark:text-ink-400">{CATEGORY[part.category]?.singular}</div>
+              <Link to={`/product/${part.product.id}`} className="line-clamp-1 text-sm font-medium hover:text-brand-700 dark:hover:text-brand-300">
                 {part.product.name}
               </Link>
             </div>
@@ -47,7 +47,7 @@ export default function BuildSummary({ build }) {
           </li>
         ))}
       </ul>
-      <div className="flex justify-end border-t border-slate-100 dark:border-slate-800 px-4 py-3">
+      <div className="flex justify-end border-t border-ink-100 dark:border-ink-800 px-4 py-3">
         <button className="btn btn-primary btn-sm" onClick={openInBuilder}>
           <Wrench className="h-4 w-4" /> Open in PC Builder
         </button>

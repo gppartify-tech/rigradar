@@ -18,7 +18,7 @@ function inline(text, products, keyPrefix) {
         <Link
           key={key}
           to={`/product/${product.id}`}
-          className="mx-0.5 inline-flex items-center gap-1 rounded-md bg-indigo-50 dark:bg-indigo-500/10 px-1.5 py-0.5 align-baseline text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-500/20"
+          className="mx-0.5 inline-flex items-center gap-1 rounded-md bg-brand-50 dark:bg-brand-500/10 px-1.5 py-0.5 align-baseline text-xs font-semibold text-brand-700 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-500/20"
         >
           {formatPrice(product.best_price)}
         </Link>
@@ -28,7 +28,7 @@ function inline(text, products, keyPrefix) {
     const link = part.match(/^\[([^\]]+)\]\((\/(?!\/)[^()\s]*)\)$/);
     if (link) {
       return (
-        <Link key={key} to={link[2]} className="font-semibold text-indigo-600 dark:text-indigo-400 underline underline-offset-2">
+        <Link key={key} to={link[2]} className="font-semibold text-brand-700 dark:text-brand-400 underline underline-offset-2">
           {link[1]}
         </Link>
       );

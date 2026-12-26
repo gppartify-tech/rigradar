@@ -36,6 +36,16 @@ with an AI assistant, and lets them sell their own used parts.
 - **Dark mode** – follows your system setting; the sun/moon button in the header switches it and
   remembers your choice. The price chart uses its own validated dark-mode colours.
 
+## Design
+
+The interface follows a flat "marketplace" layout: search first, visible filters, and the price as the
+largest thing on every card. Colours are emerald (links, prices) and orange (the main action and deals)
+on warm neutrals, with Space Grotesk headings and DM Sans text (self-hosted, with an Arabic fallback).
+The direction, palette, font pairing and accessibility checklist came from the
+[UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) design guide.
+
+All colours, fonts and shared button/card styles are in `frontend/src/index.css`, in light and dark.
+
 ## The three stores (and why these three)
 
 | Store | Platform | How we scrape it | robots.txt |
@@ -68,7 +78,7 @@ flowchart LR
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, React Router, Tailwind CSS 4, Recharts, Vite |
+| Frontend | React 19, React Router, Tailwind CSS 4, Recharts, Lucide icons, Vite |
 | API | FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, JWT auth (Argon2 password hashing) |
 | Database | PostgreSQL 16 (JSONB for part specs) |
 | Background jobs | Celery 5 + Redis (worker + beat scheduler) |

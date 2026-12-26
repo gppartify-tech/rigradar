@@ -31,13 +31,13 @@ function Message({ message }) {
   const products = Object.fromEntries((message.products || []).map((p) => [String(p.id), p]));
   return (
     <div className={`flex gap-3 ${isUser ? "flex-row-reverse" : ""}`}>
-      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${isUser ? "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300" : "bg-indigo-600 text-white"}`}>
+      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${isUser ? "bg-ink-200 dark:bg-ink-700 text-ink-600 dark:text-ink-300" : "bg-brand-700 text-white"}`}>
         {isUser ? <UserIcon className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
       </div>
       <div className={`min-w-0 max-w-[85%] space-y-3 ${isUser ? "items-end" : ""}`}>
         <div
           dir={dir}
-          className={`rounded-2xl px-4 py-3 text-sm ${isUser ? "rounded-tr-sm bg-indigo-600 text-white" : "rounded-tl-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 shadow-sm"}`}
+          className={`rounded-2xl px-4 py-3 text-sm ${isUser ? "rounded-tr-sm bg-brand-700 text-white" : "rounded-tl-sm border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 text-ink-800 dark:text-ink-100 shadow-sm"}`}
         >
           {isUser ? <p className="whitespace-pre-wrap">{message.content}</p> : <RichText text={message.content} products={products} />}
         </div>
@@ -67,6 +67,7 @@ export default function Assistant() {
     } catch {
       /* ignore */
     }
+    if (!messages.length) return;
     // A long answer (text + product cards) is shown from its first line, not from its end.
     const answered = !busy && messages.at(-1)?.role === "assistant";
     if (answered) latest.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -96,13 +97,13 @@ export default function Assistant() {
   };
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-4rem)] max-w-4xl flex-col px-4">
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 py-4">
+    <div className="mx-auto flex h-[calc(100dvh-4rem-1px)] max-w-4xl flex-col px-4">
+      <div className="flex items-center justify-between border-b border-ink-200 dark:border-ink-800 py-4">
         <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-indigo-600 p-2 text-white"><Bot className="h-5 w-5" /></div>
+          <div className="rounded-lg bg-brand-700 p-2 text-white"><Bot className="h-5 w-5" /></div>
           <div>
-            <h1 className="font-bold">PC build assistant</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <h1 className="text-lg font-bold">PC build assistant</h1>
+            <p className="text-xs text-ink-500 dark:text-ink-400">
               {meta?.chat_ai_enabled ? "Powered by Claude · " : "Offline mode (rule-based) · "}
               uses live prices from 3 Jordanian stores
             </p>
@@ -118,9 +119,9 @@ export default function Assistant() {
       <div className="flex-1 space-y-5 overflow-y-auto py-6">
         {messages.length === 0 && (
           <div className="py-8 text-center">
-            <Sparkles className="mx-auto h-10 w-10 text-indigo-500" />
+            <Sparkles className="mx-auto h-10 w-10 text-accent-500" aria-hidden="true" />
             <h2 className="mt-3 text-xl font-bold">What are you building?</h2>
-            <p className="mx-auto mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
+            <p className="mx-auto mt-1 max-w-md text-sm text-ink-500 dark:text-ink-400">
               Tell me your budget, what you'll use the PC for and any parts you already have. I'll suggest compatible parts
               with today's best prices. English or Arabic both work.
             </p>
@@ -130,7 +131,7 @@ export default function Assistant() {
                   key={s}
                   onClick={() => send(s)}
                   dir={ARABIC.test(s) ? "rtl" : "ltr"}
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 text-left text-sm text-slate-700 dark:text-slate-200 shadow-sm transition hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-50/40 dark:hover:bg-indigo-500/10"
+                  className="rounded-xl border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 px-4 py-3 text-left text-sm text-ink-700 transition-colors hover:border-brand-600 dark:text-ink-200 dark:hover:border-brand-400"
                 >
                   {s}
                 </button>
@@ -143,11 +144,11 @@ export default function Assistant() {
         ))}
         {busy && (
           <div className="flex gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-white"><Bot className="h-4 w-4" /></div>
-            <div className="flex items-center gap-1 rounded-2xl rounded-tl-sm border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3" aria-label="Assistant is typing">
-              <span className="typing-dot h-2 w-2 rounded-full bg-slate-400" />
-              <span className="typing-dot h-2 w-2 rounded-full bg-slate-400" />
-              <span className="typing-dot h-2 w-2 rounded-full bg-slate-400" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-700 text-white"><Bot className="h-4 w-4" /></div>
+            <div className="flex items-center gap-1 rounded-2xl rounded-tl-sm border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 px-4 py-3" aria-label="Assistant is typing">
+              <span className="typing-dot h-2 w-2 rounded-full bg-ink-400" />
+              <span className="typing-dot h-2 w-2 rounded-full bg-ink-400" />
+              <span className="typing-dot h-2 w-2 rounded-full bg-ink-400" />
             </div>
           </div>
         )}
@@ -156,13 +157,13 @@ export default function Assistant() {
       </div>
 
       <form
-        className="border-t border-slate-200 dark:border-slate-800 py-4"
+        className="border-t border-ink-200 dark:border-ink-800 py-4"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
       >
-        <div className="flex items-end gap-2 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 shadow-sm focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20">
+        <div className="flex items-end gap-2 rounded-2xl border border-ink-300 dark:border-ink-700 bg-white p-2 focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/30 dark:bg-ink-900">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -175,15 +176,15 @@ export default function Assistant() {
             dir="auto"
             rows={1}
             maxLength={2000}
-            placeholder="e.g. Gaming PC for 1500 JOD, I already have a case and SSD"
-            className="max-h-40 flex-1 resize-none border-0 bg-transparent px-2 py-1.5 text-sm focus:outline-none"
+            placeholder="e.g. Gaming PC for 1500 JOD"
+            className="max-h-40 min-h-11 flex-1 resize-none self-center border-0 bg-transparent px-2 py-2.5 text-base focus:outline-none sm:text-sm"
             aria-label="Message"
           />
-          <button className="btn btn-primary rounded-xl px-3" disabled={busy || !input.trim()} aria-label="Send">
+          <button className="btn btn-primary min-w-11 px-3" disabled={busy || !input.trim()} aria-label="Send">
             <Send className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-2 text-center text-xs text-slate-400">The assistant can make mistakes. Check prices and compatibility before you buy.</p>
+        <p className="mt-2 text-center text-xs text-ink-500 dark:text-ink-400">The assistant can make mistakes. Check prices and compatibility before you buy.</p>
       </form>
     </div>
   );

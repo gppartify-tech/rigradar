@@ -5,7 +5,7 @@ import { Avatar, EmptyState, ErrorBox, PageLoader, ShopLogo } from "../component
 import { useAuth } from "../lib/auth";
 import { formatDate } from "../lib/format";
 import { useApi } from "../lib/useApi";
-import { ListingCard } from "./Marketplace";
+import { ListingCard } from "../components/ListingCard";
 
 export default function Profile() {
   const { username } = useParams();
@@ -31,12 +31,12 @@ export default function Profile() {
         <Avatar user={profile} size="h-20 w-20" className="text-2xl" />
         <div className="flex-1">
           <h1 className="text-2xl font-bold">{profile.display_name}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-400">
+          <div className="mt-1 flex flex-wrap items-center gap-3 text-sm text-ink-500 dark:text-ink-400">
             <span>@{profile.username}</span>
             {profile.city && <span className="flex items-center gap-1"><MapPin className="h-4 w-4" /> {profile.city}</span>}
             <span className="flex items-center gap-1"><CalendarDays className="h-4 w-4" /> Member since {formatDate(profile.created_at)}</span>
           </div>
-          {profile.bio && <p className="mt-3 max-w-2xl text-sm text-slate-700 dark:text-slate-200" dir="auto">{profile.bio}</p>}
+          {profile.bio && <p className="mt-3 max-w-2xl text-sm text-ink-700 dark:text-ink-200" dir="auto">{profile.bio}</p>}
         </div>
         {isMe && (
           <div className="flex gap-2">
@@ -47,27 +47,27 @@ export default function Profile() {
       </div>
 
       {profile.shop ? (
-        <Link to={`/shops/${profile.shop.slug}`} className="card mt-4 flex items-center gap-4 p-4 hover:border-indigo-200 dark:hover:border-indigo-500/30">
+        <Link to={`/shops/${profile.shop.slug}`} className="card mt-4 flex items-center gap-4 p-4 card-link">
           <ShopLogo shop={profile.shop} size="h-12 w-12" className="text-lg" />
           <div className="min-w-0 flex-1">
             <div className="line-clamp-1 font-semibold" dir="auto">{profile.shop.name}</div>
-            <div className="text-sm text-slate-500 dark:text-slate-400">{isMe ? "Your shop" : `${profile.display_name}'s shop`}</div>
+            <div className="text-sm text-ink-500 dark:text-ink-400">{isMe ? "Your shop" : `${profile.display_name}'s shop`}</div>
           </div>
           <span className="link text-sm">Visit shop →</span>
         </Link>
       ) : isMe && (
         <div className="card mt-4 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
-          <span className="flex items-center gap-2"><Store className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> Selling more than one thing? Give your items their own shop page.</span>
+          <span className="flex items-center gap-2"><Store className="h-5 w-5 text-brand-700 dark:text-brand-400" /> Selling more than one thing? Give your items their own shop page.</span>
           <Link to="/shops/new" className="btn btn-secondary btn-sm">Open a shop</Link>
         </div>
       )}
 
-      <div className="mt-6 flex gap-1 border-b border-slate-200 dark:border-slate-800">
+      <div className="mt-6 flex gap-1 border-b border-ink-200 dark:border-ink-800">
         {tabs.map((t) => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === t.key ? "border-indigo-600 text-indigo-700 dark:text-indigo-300" : "border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100"}`}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === t.key ? "border-brand-600 text-brand-700 dark:text-brand-300" : "border-transparent text-ink-500 dark:text-ink-400 hover:text-ink-800 dark:hover:text-ink-100"}`}
           >
             {t.label}
           </button>

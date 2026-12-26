@@ -1,22 +1,33 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
-  Bell, Bot, ChevronDown, Heart, LogOut, Menu, Radar, Search, Settings, ShieldCheck, ShoppingBag, Store, User, Wrench, X, Moon, Sun,
+  Bell, Bot, ChevronDown, Heart, LogOut, Menu, Radar, Search, Settings, ShieldCheck, ShoppingBag, Store, User, Wrench, X, Moon, Sun, Tag,
 } from "lucide-react";
 import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { ACCESSORY_CATEGORIES, PART_CATEGORIES, timeAgo } from "../lib/format";
+import { ACCESSORY_CATEGORIES, PART_CATEGORIES, storeDot, timeAgo } from "../lib/format";
 import { useTheme } from "../lib/theme";
 import { useApi } from "../lib/useApi";
-import { Avatar, PageLoader, StoreBadge } from "./ui";
+import { Avatar, PageLoader } from "./ui";
 
 const NAV = [
-  { to: "/parts/gpu", label: "Parts", match: "/parts" },
   { to: "/builder", label: "PC Builder", icon: Wrench },
   { to: "/assistant", label: "AI Assistant", icon: Bot },
   { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
   { to: "/shops", label: "Shops", icon: Store },
 ];
+
+function Logo({ className = "" }) {
+  return (
+    <Link to="/" className={`flex shrink-0 items-center gap-2 ${className}`}>
+      <span className="rounded-lg bg-brand-700 p-1.5 text-white dark:bg-brand-400 dark:text-ink-950">
+        <Radar className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <span className="font-display text-xl font-bold tracking-tight">Partify</span>
+      <span className="hidden rounded bg-accent-500 px-1 py-0.5 text-[10px] font-bold text-ink-950 sm:inline">JO</span>
+    </Link>
+  );
+}
 
 function SearchBox({ className = "", onDone }) {
   const navigate = useNavigate();
@@ -32,13 +43,13 @@ function SearchBox({ className = "", onDone }) {
       }}
       role="search"
     >
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500 dark:text-ink-400" />
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search parts, e.g. RTX 5070 or gaming mouse"
+        placeholder="Search parts, e.g. RTX 5070"
         aria-label="Search parts"
-        className="w-full rounded-xl border border-slate-700 bg-slate-800 py-2 pl-9 pr-3 text-sm text-white placeholder:text-slate-400 focus:border-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/30"
+        className="min-h-11 w-full rounded-lg border border-ink-200 bg-ink-100 py-2 pl-9 pr-3 text-base text-ink-900 placeholder:text-ink-500 focus:border-brand-600 focus:bg-white focus:outline-2 focus:outline-brand-600/30 sm:text-sm dark:border-ink-700 dark:bg-ink-800 dark:text-ink-50 dark:placeholder:text-ink-400 dark:focus:bg-ink-950"
       />
     </form>
   );
@@ -49,7 +60,7 @@ function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      className="rounded-xl p-2 text-slate-300 hover:bg-slate-800 hover:text-white"
+      className="rounded-lg p-2.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white"
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Light mode" : "Dark mode"}
     >
@@ -75,10 +86,10 @@ function NotificationBell() {
     };
   }, [location.pathname]);
   return (
-    <Link to="/notifications" className="relative rounded-xl p-2 text-slate-300 hover:bg-slate-800 hover:text-white" aria-label={`Notifications (${unread} unread)`}>
+    <Link to="/notifications" className="relative rounded-lg p-2.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white" aria-label={`Notifications (${unread} unread)`}>
       <Bell className="h-5 w-5" />
       {unread > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold text-white">
+        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[11px] font-bold text-ink-950">
           {unread > 9 ? "9+" : unread}
         </span>
       )}
@@ -108,19 +119,19 @@ function UserMenu() {
   ];
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-xl p-1 pr-2 hover:bg-slate-800" aria-expanded={open}>
+      <button onClick={() => setOpen((o) => !o)} className="flex min-h-11 items-center gap-2 rounded-lg p-1 pr-2 hover:bg-ink-100 dark:hover:bg-ink-800" aria-expanded={open}>
         <Avatar user={user} size="h-8 w-8" />
-        <ChevronDown className="h-4 w-4 text-slate-400" />
+        <ChevronDown className="h-4 w-4 text-ink-500 dark:text-ink-400" />
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-1 text-slate-700 dark:text-slate-200 shadow-xl">
-          <div className="border-b border-slate-100 dark:border-slate-800 px-4 py-3">
-            <div className="font-semibold text-slate-900 dark:text-slate-50">{user.display_name}</div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">@{user.username}</div>
+        <div className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 py-1 text-ink-700 dark:text-ink-200 shadow-xl">
+          <div className="border-b border-ink-100 dark:border-ink-800 px-4 py-3">
+            <div className="font-semibold text-ink-900 dark:text-ink-50">{user.display_name}</div>
+            <div className="text-xs text-ink-500 dark:text-ink-400">@{user.username}</div>
           </div>
           {items.map(({ to, label, icon: Icon }) => (
-            <Link key={to} to={to} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800">
-              <Icon className="h-4 w-4 text-slate-400" /> {label}
+            <Link key={to} to={to} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-ink-50 dark:hover:bg-ink-800">
+              <Icon className="h-4 w-4 text-ink-500 dark:text-ink-400" /> {label}
             </Link>
           ))}
           <button
@@ -129,9 +140,9 @@ function UserMenu() {
               setOpen(false);
               navigate("/");
             }}
-            className="flex w-full items-center gap-3 border-t border-slate-100 dark:border-slate-800 px-4 py-2 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="flex w-full items-center gap-3 border-t border-ink-100 dark:border-ink-800 px-4 py-2 text-left text-sm hover:bg-ink-50 dark:hover:bg-ink-800"
           >
-            <LogOut className="h-4 w-4 text-slate-400" /> Log out
+            <LogOut className="h-4 w-4 text-ink-500 dark:text-ink-400" /> Log out
           </button>
         </div>
       )}
@@ -147,30 +158,25 @@ function Navbar() {
     setMobileOpen(false);
   }, [location.pathname]);
   const active = (item) => location.pathname.startsWith(item.match || item.to);
+  const mobileNav = [{ to: "/parts/gpu", label: "Browse parts" }, ...NAV, { to: "/marketplace/new", label: "Sell an item" }];
 
   return (
-    <header className="sticky top-0 z-30 bg-slate-900 text-white shadow dark:border-b dark:border-slate-800">
-      <div className="container-page flex h-16 items-center gap-4">
-        <Link to="/" className="flex shrink-0 items-center gap-2">
-          <span className="rounded-xl bg-indigo-600 p-1.5">
-            <Radar className="h-5 w-5" />
-          </span>
-          <span className="text-lg font-extrabold tracking-tight">Partify</span>
-          <span className="hidden rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 sm:inline">JO</span>
-        </Link>
+    <header className="sticky top-0 z-30 border-b border-ink-200 bg-white dark:border-ink-800 dark:bg-ink-900">
+      <div className="container-page flex h-16 items-center gap-3 lg:gap-5">
+        <Logo />
         <SearchBox className="hidden max-w-md flex-1 md:block" />
-        <nav className="ml-auto hidden items-center gap-1 lg:flex">
+        <nav className="ml-auto hidden items-center gap-1 lg:flex" aria-label="Main">
           {NAV.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
-              className={`rounded-xl px-3 py-2 text-sm font-medium ${active(item) ? "bg-slate-800 text-white" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`}
+              className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-semibold transition-colors ${active(item) ? "bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white"}`}
             >
               {item.label}
             </NavLink>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1 lg:ml-2">
+        <div className="ml-auto flex items-center gap-1 lg:ml-0">
           <ThemeToggle />
           {user ? (
             <>
@@ -178,29 +184,37 @@ function Navbar() {
               <UserMenu />
             </>
           ) : (
-            <div className="hidden items-center gap-2 sm:flex">
-              <Link to="/login" className="rounded-xl px-3 py-2 text-sm font-medium text-slate-300 hover:text-white">Log in</Link>
-              <Link to="/register" className="btn btn-primary btn-sm">Sign up</Link>
+            <div className="hidden items-center gap-1 sm:flex">
+              <Link to="/login" className="btn btn-ghost">Log in</Link>
+              <Link to="/register" className="btn btn-primary xl:hidden">Sign up</Link>
             </div>
           )}
-          <button className="rounded-xl p-2 text-slate-300 hover:bg-slate-800 lg:hidden" onClick={() => setMobileOpen((o) => !o)} aria-label="Menu">
+          <Link to="/marketplace/new" className="btn btn-accent ml-1 hidden whitespace-nowrap xl:inline-flex">
+            <Tag className="h-4 w-4" aria-hidden="true" /> Sell an item
+          </Link>
+          <button
+            className="rounded-lg p-2.5 text-ink-700 hover:bg-ink-100 lg:hidden dark:text-ink-200 dark:hover:bg-ink-800"
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-label="Menu"
+            aria-expanded={mobileOpen}
+          >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </div>
       {mobileOpen && (
-        <div className="border-t border-slate-800 lg:hidden">
+        <div className="border-t border-ink-200 lg:hidden dark:border-ink-800">
           <div className="container-page space-y-1 py-3">
             <SearchBox className="mb-2 md:hidden" onDone={() => setMobileOpen(false)} />
-            {NAV.map((item) => (
-              <Link key={item.to} to={item.to} className="block rounded-xl px-3 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800">
+            {mobileNav.map((item) => (
+              <Link key={item.label} to={item.to} className="block rounded-lg px-3 py-3 text-sm font-semibold text-ink-800 hover:bg-ink-100 dark:text-ink-100 dark:hover:bg-ink-800">
                 {item.label}
               </Link>
             ))}
             {!user && (
               <div className="flex gap-2 pt-2">
-                <Link to="/login" className="btn btn-secondary btn-sm flex-1">Log in</Link>
-                <Link to="/register" className="btn btn-primary btn-sm flex-1">Sign up</Link>
+                <Link to="/login" className="btn btn-secondary flex-1">Log in</Link>
+                <Link to="/register" className="btn btn-primary flex-1">Sign up</Link>
               </div>
             )}
           </div>
@@ -213,63 +227,76 @@ function Navbar() {
 function CategoryBar() {
   const location = useLocation();
   return (
-    <div className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-      <div className="container-page flex gap-1 overflow-x-auto py-2 xl:gap-0 xl:overflow-visible">
+    <nav className="border-b border-ink-200 bg-white dark:border-ink-800 dark:bg-ink-900" aria-label="Categories">
+      <div className="container-page flex gap-1 overflow-x-auto xl:gap-0 xl:overflow-visible">
         {[...PART_CATEGORIES, null, ...ACCESSORY_CATEGORIES].map((category) => {
-          if (!category) return <span key="divider" className="mx-1 w-px shrink-0 self-stretch bg-slate-200 dark:bg-slate-700" />;
+          if (!category) return <span key="divider" className="mx-1 my-2.5 w-px shrink-0 self-stretch bg-ink-200 dark:bg-ink-700" />;
           const { slug, name, icon: Icon } = category;
           const active = location.pathname === `/parts/${slug}`;
           return (
             <Link
               key={slug}
               to={`/parts/${slug}`}
-              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium xl:gap-1 xl:px-1.5 xl:text-[13px] ${active ? "bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300" : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white"}`}
+              aria-current={active ? "page" : undefined}
+              className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-[3px] px-2.5 py-2.5 text-sm font-medium transition-colors xl:gap-1 xl:px-1.5 xl:text-[13px] ${active ? "border-accent-500 text-ink-900 dark:text-white" : "border-transparent text-ink-600 hover:border-ink-300 hover:text-ink-900 dark:text-ink-300 dark:hover:border-ink-600 dark:hover:text-white"}`}
             >
-              <Icon className="h-4 w-4 xl:h-3.5 xl:w-3.5" /> {name}
+              <Icon className="h-4 w-4 xl:h-3.5 xl:w-3.5" aria-hidden="true" /> {name}
             </Link>
           );
         })}
       </div>
+    </nav>
+  );
+}
+
+function FooterColumn({ title, children }) {
+  return (
+    <div>
+      <h3 className="text-sm font-bold uppercase tracking-widest text-brand-300">{title}</h3>
+      <ul className="mt-4 space-y-2 text-sm text-brand-50">{children}</ul>
     </div>
   );
 }
 
 function Footer() {
   const { data: stores } = useApi("/stores");
+  const links = [
+    ["/builder", "PC Builder"], ["/assistant", "AI Assistant"], ["/marketplace", "Marketplace"], ["/shops", "Shops"],
+    ["/marketplace/new", "Sell an item"], ["/wishlist", "Price alerts"],
+  ];
   return (
-    <footer className="mt-16 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-      <div className="container-page grid gap-8 py-10 md:grid-cols-3">
+    <footer className="mt-20 bg-brand-950 text-white dark:border-t dark:border-ink-800">
+      <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
         <div>
-          <div className="flex items-center gap-2 font-extrabold">
-            <Radar className="h-5 w-5 text-indigo-600 dark:text-indigo-400" /> Partify
-          </div>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            Compare prices of PC parts and accessories across Jordanian stores, get alerts when prices drop, plan your build with an AI
-            assistant and trade used parts with other builders.
+          <Logo className="text-white" />
+          <p className="mt-4 text-sm leading-relaxed text-brand-100">
+            PC part and accessory prices across Jordanian stores, price-drop alerts, a build assistant and a marketplace for used gear.
           </p>
         </div>
-        <div>
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">Stores we track</h3>
-          <ul className="mt-3 space-y-2">
-            {(stores || []).map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-3 text-sm">
-                <a href={s.base_url} target="_blank" rel="noreferrer" className="hover:underline">
-                  <StoreBadge store={s} />
-                </a>
-                <span className="text-xs text-slate-400">updated {timeAgo(s.last_scraped_at)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="text-sm text-slate-500 dark:text-slate-400">
-          <h3 className="font-semibold text-slate-900 dark:text-slate-50">About the data</h3>
-          <p className="mt-3">
-            Prices are collected from the stores' public pages every few hours, following each store's robots.txt and at
-            a gentle request rate. Always confirm the price on the store's website before buying.
+        <FooterColumn title="Explore">
+          {links.map(([to, label]) => (
+            <li key={to}><Link to={to} className="hover:underline">{label}</Link></li>
+          ))}
+        </FooterColumn>
+        <FooterColumn title="Stores we track">
+          {(stores || []).map((s) => (
+            <li key={s.id}>
+              <a href={s.base_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 hover:underline">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: storeDot(s) }} /> {s.name}
+              </a>
+              <span className="block pl-[18px] text-xs text-brand-200">updated {timeAgo(s.last_scraped_at)}</span>
+            </li>
+          ))}
+        </FooterColumn>
+        <div className="text-sm leading-relaxed text-brand-100">
+          <h3 className="text-sm font-bold uppercase tracking-widest text-brand-300">About the data</h3>
+          <p className="mt-4">
+            Prices come from the stores' public pages, following each store's robots.txt and at a gentle request rate. Always
+            confirm the price on the store's website before buying.
           </p>
         </div>
       </div>
-      <div className="border-t border-slate-100 dark:border-slate-800 py-4 text-center text-xs text-slate-400">
+      <div className="border-t border-white/10 py-4 text-center text-xs text-brand-200">
         Partify · Graduation project · Prices in Jordanian Dinar (JOD)
       </div>
     </footer>
@@ -283,10 +310,13 @@ export default function Layout() {
   }, [location.pathname]);
   const hideCategories = location.pathname.startsWith("/assistant");
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
+      <a href="#content" className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:px-4 focus:py-2">
+        Skip to content
+      </a>
       <Navbar />
       {!hideCategories && <CategoryBar />}
-      <main className="flex-1">
+      <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>

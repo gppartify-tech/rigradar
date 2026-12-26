@@ -78,20 +78,20 @@ export default function ShopForm({ editing = false }) {
 
   return (
     <div className="container-page max-w-3xl py-8">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{editing ? "Edit your shop" : "Open your shop"}</h1>
-      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Your shop gets its own page with all the items you sell. Anyone can open it.</p>
+      <h1 className="page-title">{editing ? "Edit your shop" : "Open your shop"}</h1>
+      <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Your shop gets its own page with all the items you sell. Anyone can open it.</p>
 
       <form onSubmit={submit} className="card mt-6 overflow-hidden">
-        <label className="group relative block h-36 cursor-pointer bg-gradient-to-br from-indigo-500 to-violet-600 dark:from-indigo-700 dark:to-violet-900 sm:h-44">
+        <label className="group relative block h-36 cursor-pointer shop-cover sm:h-44">
           {cover && <img src={cover} alt="" className="h-full w-full object-cover" />}
-          <span className="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg bg-slate-900/70 px-2.5 py-1.5 text-xs font-semibold text-white group-hover:bg-slate-900">
+          <span className="absolute right-3 top-3 flex items-center gap-1.5 rounded-lg bg-ink-900/70 px-2.5 py-1.5 text-xs font-semibold text-white group-hover:bg-ink-900">
             <ImagePlus className="h-4 w-4" /> {cover ? "Change cover" : "Add a cover photo"}
           </span>
           <input type="file" accept="image/*" className="sr-only" onChange={pick("cover")} aria-label="Cover photo" />
         </label>
         <div className="space-y-5 p-6">
           <div className="-mt-16 flex items-end gap-4">
-            <ShopLogo shop={{ name: form.name, logo_url: pictures.logo?.url || shop?.logo_url }} size="h-24 w-24" className="relative border-4 border-white text-3xl dark:border-slate-900" />
+            <ShopLogo shop={{ name: form.name, logo_url: pictures.logo?.url || shop?.logo_url }} size="h-24 w-24" className="relative border-4 border-white text-3xl dark:border-ink-900" />
             <label className="btn btn-secondary btn-sm cursor-pointer">
               <Camera className="h-4 w-4" /> {pictures.logo || shop?.logo_url ? "Change logo" : "Add a logo"}
               <input type="file" accept="image/*" className="sr-only" onChange={pick("logo")} aria-label="Logo" />
@@ -116,7 +116,7 @@ export default function ShopForm({ editing = false }) {
           </div>
           {!editing && mine?.active_listings > 0 && (
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={addExisting} onChange={(e) => setAddExisting(e.target.checked)} />
+              <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={addExisting} onChange={(e) => setAddExisting(e.target.checked)} />
               Put my {mine.active_listings} current listing{mine.active_listings === 1 ? "" : "s"} in the shop
             </label>
           )}

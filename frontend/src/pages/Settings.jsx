@@ -6,7 +6,7 @@ import { useAuth } from "../lib/auth";
 import { useApi } from "../lib/useApi";
 
 function Saved({ show }) {
-  return show ? <span className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Saved ✓</span> : null;
+  return show ? <span className="text-sm font-medium text-brand-700 dark:text-brand-300">Saved ✓</span> : null;
 }
 
 export default function Settings() {
@@ -60,7 +60,8 @@ export default function Settings() {
 
   return (
     <div className="container-page max-w-3xl py-8">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
+      <p className="eyebrow">Your account</p>
+      <h1 className="page-title">Settings</h1>
       <ErrorBox error={error} className="mt-4" />
 
       <form onSubmit={saveProfile} className="card mt-6 space-y-5 p-6">
@@ -84,7 +85,7 @@ export default function Settings() {
         </div>
         <Field label="About you"><textarea className="input min-h-24" maxLength={1000} dir="auto" value={form.bio} onChange={set("bio")} /></Field>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={form.email_notifications} onChange={set("email_notifications")} />
+          <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={form.email_notifications} onChange={set("email_notifications")} />
           E-mail me when a tracked part hits my target price
         </label>
         <div className="flex items-center justify-end gap-3">
