@@ -139,6 +139,7 @@ export default function Builder() {
   const [picking, setPicking] = useState(null);
   const [report, setReport] = useState(null);
   const [notes, setNotes] = useState([]);
+  const [tooSmall, setTooSmall] = useState(null); // a result that costs more than the budget
   const [message, setMessage] = useState(null);
   const ids = useMemo(() => Object.values(build).filter(Boolean), [build]);
 
@@ -163,11 +164,14 @@ export default function Builder() {
   const chosen = Object.fromEntries((report?.parts || []).map((p) => [p.category, p.product]));
   const partFor = (slug) => report?.parts.find((p) => p.category === slug);
 
-  const onBuilt = (rec) => {
+  const useBuilt = (rec) => {
+    setTooSmall(null);
     replace(Object.fromEntries(rec.parts.map((p) => [p.category, p.product.id])));
     setNotes(rec.notes);
     setMessage(null);
   };
+  // Never fill in a build the user can't afford without asking first.
+  const onBuilt = (rec) => (rec.total_price > rec.budget ? setTooSmall(rec) : useBuilt(rec));
 
   const trackAll = async () => {
     if (!user) return setMessage("Log in to add the whole build to your wishlist.");
@@ -202,6 +206,21 @@ export default function Builder() {
       {message && <div className="mt-4 rounded-xl border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/10 px-4 py-3 text-sm text-indigo-900 dark:text-indigo-100">{message}</div>}
 
       <div className="mt-6"><AutoBuild onBuilt={onBuilt} /></div>
+      {tooSmall && (
+        <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+          <div className="flex items-start gap-3">
+            <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <div className="font-semibold">{formatPrice(tooSmall.budget)} is not enough for a complete PC</div>
+              <div className="text-sm">
+                The cheapest one with your choices costs {formatPrice(tooSmall.total_price)}. Raise the budget, or look for used parts in the{" "}
+                <Link to="/marketplace" className="font-semibold underline">marketplace</Link>.
+              </div>
+            </div>
+          </div>
+          <button className="btn btn-secondary btn-sm" onClick={() => useBuilt(tooSmall)}>Show that build anyway</button>
+        </div>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="card divide-y divide-slate-100 dark:divide-slate-800">
