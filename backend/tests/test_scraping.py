@@ -45,6 +45,18 @@ def test_compujordan_parser():
     assert items[-1].in_stock is None  # neither a button nor a label
 
 
+@pytest.mark.parametrize("url, kept", [
+    ("https://os-jo.com/some-graphics-card?sort=price&page=2", "https://os-jo.com/some-graphics-card"),
+    ("https://os-jo.com/product/product?product_id=10759", "https://os-jo.com/product/product?product_id=10759"),
+    ("https://os-jo.com/product/product?path=59&product_id=7&limit=100",
+     "https://os-jo.com/product/product?product_id=7"),
+    ("https://compujordan.com/index.php?route=product/product&product_id=7&sort=price",
+     "https://compujordan.com/index.php?route=product/product&product_id=7"),
+])
+def test_product_address_keeps_the_number_it_needs(url, kept):
+    assert strip_query(url) == kept
+
+
 def test_oriental_parser():
     html = (FIXTURES / "oriental_category.html").read_text(encoding="utf-8")
     items, next_url = oriental.parse_category_page(html, "cpu", "https://os-jo.com")
@@ -63,16 +75,6 @@ def test_oriental_keeps_product_id_links():
         "https://os-jo.com/product/product?product_id=10233",
         "https://os-jo.com/product/product?product_id=10692",
     ]
-
-
-@pytest.mark.parametrize("href, url", [
-    ("https://os-jo.com/some-gpu?utm_source=x#reviews", "https://os-jo.com/some-gpu"),
-    ("/product/product?path=59&product_id=7690", "https://os-jo.com/product/product?product_id=7690"),
-    ("index.php?route=product/product&product_id=7690&search=ram",
-     "https://os-jo.com/index.php?route=product/product&product_id=7690"),
-])
-def test_oriental_product_url(href, url):
-    assert oriental.product_url("https://os-jo.com", href) == url
 
 
 def test_igeek_parser():

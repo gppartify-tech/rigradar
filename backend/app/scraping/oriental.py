@@ -4,9 +4,6 @@ Technique: render each category page in Chromium (Playwright), read the product
 cards, then follow the <link rel="next"> tag to the next page. robots.txt allows
 category pages and `?page=N` (it only disallows search/sort/filter URLs).
 
-PRODUCT_URL is usually a readable path (os-jo.com/some-product-name). Products without one are
-linked as os-jo.com/product/product?product_id=11021, so that query string must be kept.
-
 Card markup (simplified):
     <article class="card">
       <a class="card-im" href="PRODUCT_URL"><img src="..."></a>
@@ -22,8 +19,6 @@ Card markup (simplified):
 """
 from __future__ import annotations
 
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
-
 from bs4 import BeautifulSoup
 
 from app.scraping.base import (
@@ -33,17 +28,11 @@ from app.scraping.base import (
     absolute,
     clean_text,
     parse_price,
+    strip_query,
 )
 
 CARD_SELECTOR = "article.card"
 OUT_OF_STOCK_WORDS = ("out of stock", "sold out", "pre-order", "preorder", "unavailable", "call")
-
-
-def product_url(base_url: str, href: str) -> str:
-    """The address to store for a card's link: tracking parameters dropped, product id kept."""
-    parts = urlsplit(absolute(base_url, href))
-    query = [(key, value) for key, value in parse_qsl(parts.query) if key in ("route", "product_id")]
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query, safe="/"), ""))
 
 
 def parse_category_page(html: str, category: str, base_url: str) -> tuple[list[ScrapedItem], str | None]:
@@ -54,7 +43,7 @@ def parse_category_page(html: str, category: str, base_url: str) -> tuple[list[S
         link = card.select_one(".card-name a")
         if not link or not link.get("href"):
             continue
-        url = product_url(base_url, link["href"])
+        url = strip_query(absolute(base_url, link["href"]))
         title = clean_text(link.get("title") or link.get_text())
 
         sku = None
@@ -64,7 +53,7 @@ def parse_category_page(html: str, category: str, base_url: str) -> tuple[list[S
                 sku = el[attr]
                 break
         if sku is None:
-            sku = dict(parse_qsl(urlsplit(url).query)).get("product_id") or url.rstrip("/").rsplit("/", 1)[-1]
+            sku = url.rstrip("/").rsplit("/", 1)[-1]
 
         price_el = card.select_one(".card-price .price")
         price = parse_price(price_el.get_text(" ")) if price_el else None
