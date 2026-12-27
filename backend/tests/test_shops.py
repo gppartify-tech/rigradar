@@ -129,3 +129,13 @@ def test_snapshot_only_fills_missing_categories(db, tmp_path):
     db.commit()
     assert dict(db.execute(select(Product.category, func.count()).group_by(Product.category)).all()) == {"cpu": 1, "mouse": 1}
     assert db.scalar(select(Offer.price).where(Offer.store_sku == "c1")) == 99
+
+
+def test_search_finds_items_by_name_shop_or_seller(client):
+    sami = register(client, "sami")
+    _shop(client, sami)
+    client.post("/api/listings", json=ITEM, headers=sami)
+    for q in ("g502", "sami's pc shop", "sami"):
+        found = client.get("/api/listings", params={"q": q}).json()
+        assert [i["title"] for i in found["items"]] == ["Logitech G502 mouse"], q
+    assert client.get("/api/listings", params={"q": "nothing-like-this"}).json()["total"] == 0

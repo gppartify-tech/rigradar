@@ -82,7 +82,7 @@ def browse_listings(
     db: Session = Depends(get_db),
     viewer: User | None = Depends(get_optional_user),
 ):
-    stmt = select(Listing).join(User, User.id == Listing.seller_id)
+    stmt = select(Listing).join(User, User.id == Listing.seller_id).outerjoin(Shop, Shop.id == Listing.shop_id)
     # Sold/hidden ads are only listed for their owner (profile page "sold" tab is public for sold).
     if status_ == "all" and viewer and seller and viewer.username.lower() == seller.lower():
         pass
@@ -93,7 +93,9 @@ def browse_listings(
     if q:
         for token in q.lower().split()[:8]:
             like = f"%{token}%"
-            stmt = stmt.where(or_(func.lower(Listing.title).like(like), func.lower(Listing.description).like(like)))
+            # Also by who sells it, so a shop's or seller's name finds their items.
+            searched = (Listing.title, Listing.description, Shop.name, User.username, User.display_name)
+            stmt = stmt.where(or_(*(func.lower(column).like(like) for column in searched)))
     if category:
         stmt = stmt.where(Listing.category == category)
     if condition:
@@ -103,7 +105,7 @@ def browse_listings(
     if seller:
         stmt = stmt.where(func.lower(User.username) == seller.lower())
     if shop:
-        stmt = stmt.join(Shop, Shop.id == Listing.shop_id).where(Shop.slug == shop.lower())
+        stmt = stmt.where(Shop.slug == shop.lower())
     if product_id:
         stmt = stmt.where(Listing.product_id == product_id)
     if min_price is not None:

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { LayoutGrid, List, PackageSearch, SlidersHorizontal, X } from "lucide-react";
+import { ListingCard } from "../components/ListingCard";
 import { ProductCard, ProductRow } from "../components/ProductCard";
 import { EmptyState, ErrorBox, PageHeader, Pagination, PageLoader } from "../components/ui";
 import { CATEGORY, specLabel, specValue } from "../lib/format";
@@ -100,6 +101,10 @@ export default function Browse() {
     page_size: 24, ...specParams,
   };
   const { data, loading, error } = useApi("/products", query);
+  // A search also covers what shops and members sell, not only the three stores.
+  const searching = !category && q.trim() !== "";
+  const { data: listings } = useApi(searching ? "/listings" : null, { q, page_size: 8 });
+  const members = searching && page === 1 && listings?.items.length ? listings : null;
   const { data: facets } = useApi(category ? "/products/facets" : null, { category });
 
   const update = (changes) => {
@@ -199,7 +204,7 @@ export default function Browse() {
           </>
         }
       >
-        {data ? `${data.total.toLocaleString()} products` : " "}
+        {data ? `${data.total.toLocaleString()} products${searching ? " from the stores" : ""}` : " "}
         {meta && " · best price across iGeek, CompuJordan and Oriental Store"}
       </PageHeader>
 
@@ -230,7 +235,23 @@ export default function Browse() {
         <section className="min-w-0">
           <ErrorBox error={error} />
           {!data && loading && <PageLoader />}
-          {data && data.items.length === 0 && (
+          {members && (
+            <div className="mb-8">
+              <h2 className="mb-3 text-lg font-bold">
+                Sold by shops and members <span className="text-sm font-normal text-ink-500 dark:text-ink-400">({members.total})</span>
+              </h2>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+                {members.items.map((l) => <ListingCard key={l.id} listing={l} />)}
+              </div>
+              {members.total > members.items.length && (
+                <Link to={`/marketplace?q=${encodeURIComponent(q)}`} className="link mt-3 inline-block text-sm">
+                  See all {members.total} in the marketplace
+                </Link>
+              )}
+              {data?.items.length > 0 && <h2 className="mt-8 text-lg font-bold">From the stores</h2>}
+            </div>
+          )}
+          {data && data.items.length === 0 && !members && (
             <EmptyState icon={PackageSearch} title="Nothing matches">
               Try removing a filter, or search for a shorter name (e.g. “4060” instead of the full model).
             </EmptyState>
