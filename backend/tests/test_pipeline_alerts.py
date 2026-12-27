@@ -1,9 +1,10 @@
 """Scrape pipeline (matching, history, stale offers) and wishlist price alerts."""
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from app.models import Notification, Offer, PriceHistory, Product, User, WishlistItem
+from app.scraping.rematch import needs_rematch, rematch_all
 from tests.conftest import item, scrape_into
 
 
@@ -81,3 +82,50 @@ def test_back_in_stock_alert(db):
     scrape_into(db, "igeek", [item("x1", "AMD Ryzen 9 9950X Processor", "cpu", 489, in_stock=True)])
     kinds = [n.kind for n in db.scalars(select(Notification))]
     assert "back_in_stock" in kinds
+
+
+def test_rematch_splits_a_wrong_merge_and_keeps_ids(db):
+    """Data grouped by older rules is regrouped; ids, wishlists and links survive."""
+    scrape_into(db, "igeek", [item("k", "ASUS Prime B760M-K D4 mATX Motherboard", "motherboard", 99)])
+    scrape_into(db, "oriental", [item("r", "ASUS PRIME B760M-R D4 mATX Motherboard", "motherboard", 89)])
+    k, r = (db.scalar(select(Offer).where(Offer.store_sku == sku)) for sku in ("k", "r"))
+    wrong, right = db.get(Product, k.product_id), db.get(Product, r.product_id)
+    # Put the database in the old state: both offers on one product, made by older rules.
+    r.product_id = wrong.id
+    db.flush()
+    db.execute(delete(Product).where(Product.id == right.id))
+    wrong.specs = {key: value for key, value in wrong.specs.items() if key != "_rules"}
+    db.commit()
+    wish = _wish(db, wrong, target=Decimal("95"))
+    assert needs_rematch(db)
+
+    report = rematch_all(db)
+    db.commit()
+
+    assert report["new_products"] == 1 and not needs_rematch(db)
+    assert k.product_id == wrong.id == wish.product_id  # the named product keeps its id and its follower
+    assert r.product_id != wrong.id
+    db.refresh(wrong)
+    assert (wrong.best_price, wrong.lowest_price_ever, wrong.offer_count) == (Decimal("99.000"), Decimal("99.000"), 1)
+
+
+def test_rematch_joins_products_and_moves_the_wishlist(db):
+    scrape_into(db, "igeek", [item("a", "Gigabyte B760M H DDR4 Motherboard", "motherboard", 99)])
+    scrape_into(db, "oriental", [item("b", "GIGABYTE B760M H DDR4, Intel LGA 1700 MotherBoard", "motherboard", 79)])
+    a, b = (db.scalar(select(Offer).where(Offer.store_sku == sku)) for sku in ("a", "b"))
+    assert a.product_id == b.product_id
+    # Old state: the second offer sits on its own product, which somebody follows.
+    old = db.get(Product, a.product_id)
+    twin = Product(category=old.category, brand=old.brand, name="Old twin", match_key=old.match_key, specs={})
+    db.add(twin)
+    db.flush()
+    b.product_id = twin.id
+    db.commit()
+    wish, twin_id = _wish(db, twin), twin.id
+
+    report = rematch_all(db)
+    db.commit()
+
+    assert report["removed_products"] == 1
+    assert db.get(Product, twin_id) is None
+    assert a.product_id == b.product_id == wish.product_id == old.id

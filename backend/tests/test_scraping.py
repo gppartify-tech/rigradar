@@ -7,7 +7,8 @@ import pytest
 
 from app.scraping import compujordan, igeek, oriental
 from app.scraping.base import parse_price, strip_query
-from app.scraping.matching import THRESHOLDS, words_match
+from app.models import Product
+from app.scraping.matching import is_same_part, words_match
 from app.scraping.normalize import detect_brand, parse_part
 from app.scraping.robots import RobotsRules
 
@@ -166,7 +167,8 @@ def test_brand_detection_ignores_socket_mentions():
 
 
 def test_words_match_rules():
-    assert words_match("tuf oc", "tuf", 85)[0] is True           # one store omits "OC"
+    assert words_match("tuf oc", "tuf", 85)[0] is False          # OC and non-OC are different cards
+    assert words_match("strix lc", "strix lc fans", 87)[0] is True   # one title just says more
     assert words_match("oc", "windforce oc", 85)[0] is False     # "OC" alone says nothing
     assert words_match("prime", "tuf", 85)[0] is False
 
@@ -179,6 +181,48 @@ def test_same_part_from_two_stores_has_same_identity():
     c = parse_part("Lian Li LANCOOL 3 Mesh Mid Tower Case", "case")
     d = parse_part("Lian Li LANCOOL II Mesh C Mid-Tower Case", "case")
     assert c.codes != d.codes  # Lancool 3 is not Lancool II
+
+
+# Real store titles that were once joined into one product although they are different things.
+@pytest.mark.parametrize("a, b, category", [
+    ("ASUS Prime B760M-K D4 mATX Motherboard", "ASUS PRIME B760M-R D4, Intel 14th Series, LGA 1700/DDR4", "motherboard"),
+    ("ASUS Prime H610M-K DDR5 Motherboard", "ASUS Prime H610M-K ARGB DDR5 Motherboard", "motherboard"),
+    ("MSI GeForce RTX 5070 SHADOW 2X OC 12GB GDDR7", "MSI GeForce RTX 5070 12G Shadow 3X OC GDDR7", "gpu"),
+    ("Asus ROG Strix Helios GX601 Gaming Case", "Asus ROG Strix Helios GX601 GUNDAM Edition RGB Mid-Tower", "case"),
+    ('LG 27G550B-B UltraGear FHD IPS Monitor 300Hz', 'LG 27G550B-W 27" FHD IPS Gaming Monitor 300Hz', "monitor"),
+    ("Gigabyte B860M K DDR5 Motherboard – LGA1851", "GIGABYTE B860M H Intel Core Ultra (Series 2), LGA 1851/DDR5", "motherboard"),
+    ("Seasonic FOCUS GM 750W 80+ Gold Semi-Modular", "Seasonic Focus GX Series 750w 80+ Gold Full Modular", "psu"),
+    ("COOLER MASTER MasterBox TD500 MESH Black Mid Tower Gaming Case",
+     "Cooler Master MasterBox TD500 Mesh ARGB Black Mid Tower Gaming Case + 650W 80+ Bronze Pre-Installed PSU", "case"),
+    ("Asus Rog Strix Lc 240 //Aio Cooler, 12cm Fan", "ASUS ROG Strix LC 240 RGB AIO Liquid CPU Cooler", "cooler"),
+    ("Asus Rog Strix Lc 240 rgb WE//Aio Cooler,Argb", "ASUS ROG Strix LC 240 RGB AIO Liquid CPU Cooler", "cooler"),
+    ("ASUS TUF Gaming GeForce RTX 5070 Ti 16GB BTF White OC Edition", "ASUS TUF Gaming GeForce RTX 5070 Ti 16GB White OC Edition", "gpu"),
+    ("Thermalright Assassin Spirit 120 Evo ARGB CPU Air Cooler", "Thermalright Assassin Spirit 120 Vision ARGB CPU Air Cooler", "cooler"),
+    ("Thermalright Peerless Assassin 120 CPU Air Cooler", "Thermalright Peerless Assassin 120 Mini CPU Cooler", "cooler"),
+    ("Thermalright Core Vision 360 ARGB CPU Liquid Cooler", "Thermalright Frozen Vision 360 ARGB CPU Liquid Cooler", "cooler"),
+    ("Lian Li O11 Dynamic EVO Mid Tower Gaming Case", "Lian Li O11 Dynamic Mini (Black) Mini Tower Gaming Case", "case"),
+    ("Kingston FURY Beast 16GB DDR5 5600MHz CL36", "Kingston FURY Beast 16GB DDR5 5600MHz CL40", "ram"),
+    ("Cooler Master V750 750w Semi-Modular 80 PLUS Gold", "Cooler Master V750 750w Fully Modular 80 PLUS Gold", "psu"),
+    ("Kingston NV3 1TB M.2 2280 NVMe SSD", "Kingston NV3 1TB M.2 2230 NVMe PCIe 4.0 SSD", "storage"),
+])
+def test_variants_stay_apart(a, b, category):
+    assert _same(a, b, category) is False
+
+
+# ... and the same thing worded differently by two stores, which must still be joined.
+@pytest.mark.parametrize("a, b, category", [
+    ("ASUS TUF Gaming GeForce RTX 5070 O12G Graphics Card – 12GB", "ASUS TUF Gaming GeForce RTX 5070 OC Edition 12GB GDDR7", "gpu"),
+    ("Gigabyte B760M H DDR4 Motherboard (Rev. 1.0) – Intel LGA 1700", "GIGABYTE B760M H, Intel 13th 12th Series, LGA 1700/DDR4", "motherboard"),
+    ("Cooler Master MWE 750 Bronze V2 750W Power Supply – 80 PLUS Bronze", "Cooler Master MWE 750 750w Bronze V2 80 PLUS certification", "psu"),
+    ("ASUS ProArt PA602 E-ATX Mid Tower Gaming Case – 200mm Fans", "ASUS ProArt PA602 (Black) Mid Tower Premium Tempered Glass E-ATX Case", "case"),
+    ('LG 27G550B-W 27" FHD IPS Gaming Monitor', 'LG 27G550B UltraGear 27" FHD IPS Monitor', "monitor"),
+    ("GIGABYTE GeForce RTX 3060 WINDFORCE OC 12G", "GIGABYTE GeForce RTX 3060 WINDFORCE OC 12G 3X Fans", "gpu"),
+    ("Gigabyte B760M DS3H DDR4 LGA1700", "Gigabyte B760M DS3H DDR4 Motherboard", "motherboard"),
+    ("Cooler Master Hyper 622 Halo ARGB Dual Tower CPU Air Cooler – Black",
+     "Cooler Master Hyper 622 Halo (Black) ARGB Dual Tower CPU Air Cooler w/ 6x Nickel Plated Heat Pipes", "cooler"),
+])
+def test_same_part_worded_differently(a, b, category):
+    assert _same(a, b, category) is True
 
 
 # ----------------------------------------------------------------------------- accessories
@@ -218,7 +262,8 @@ def test_accessory_matching(a, b, category, same):
 
 def _same(a: str, b: str, category: str) -> bool:
     x, y = parse_part(a, category), parse_part(b, category)
-    return (x.key, x.flags, x.codes) == (y.key, y.flags, y.codes) and words_match(x.words, y.words, THRESHOLDS[category])[0]
+    stored = Product(category=category, match_key=y.key, specs=y.specs_with_internals())
+    return is_same_part(x, stored)[0]
 
 
 def test_accessory_specs():

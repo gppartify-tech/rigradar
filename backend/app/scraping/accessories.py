@@ -204,6 +204,9 @@ def _parse_monitor(title: str, brand: str | None) -> Accessory | None:
     _color(title, specs, flags)
 
     code = monitor_code(title, brand)
+    # The code drops "-B" / "-W" because some stores leave it out. Two titles that both state it must agree.
+    if code and (m := re.search(rf"(?<![a-z0-9]){re.escape(code.split('-x')[0])}-([bw])(?![a-z0-9])", low)):
+        specs["_suffix"] = m.group(1)
     if code and brand == "Samsung":  # one Samsung code covers every size: Odyssey G3 (AG320) 24" / 27" / 32"
         code = f"{code}|{specs.get('size_in', '?')}"
     if code:

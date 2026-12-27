@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import Offer, PriceHistory, Product, ScrapeRun, Store
 from app.scraping.base import ScrapeResult
@@ -120,7 +120,9 @@ def refresh_products(db: Session, product_ids: set[int]) -> None:
     """Recompute best price / store / stock / offer count for the given products."""
     if not product_ids:
         return
-    products = db.scalars(select(Product).where(Product.id.in_(product_ids))).all()
+    products = db.scalars(
+        select(Product).where(Product.id.in_(product_ids)).options(selectinload(Product.offers))
+    ).all()
     for product in products:
         active = [o for o in product.offers if o.is_active and o.price is not None]
         in_stock = [o for o in active if o.in_stock]

@@ -25,6 +25,10 @@ from app.constants import ACCESSORY_SLUGS
 from app.data.specs_db import CHIPSET_SOCKET, CPUS, DDR4_ONLY_SOCKETS, DDR5_ONLY_SOCKETS, GPUS
 from app.scraping.accessories import UNIDENTIFIED, detect_accessory_brand, model_tokens, parse_accessory
 
+# Raise this whenever a change here or in matching.py can group listings differently:
+# the next start then re-matches the offers already in the database (see seed.py).
+RULES_VERSION = 2
+
 # --------------------------------------------------------------------------- brands
 _BRANDS: list[tuple[str, str]] = [
     ("AMD", r"amd"), ("Intel", r"intel"), ("NVIDIA", r"nvidia"),
@@ -86,7 +90,7 @@ def normalize_brand(hint: str | None) -> str | None:
 
 # --------------------------------------------------------------------------- text helpers
 _DASHES = str.maketrans({"–": "-", "—": "-", "‒": "-", "™": "", "®": "", " ": " ", "×": "x"})
-_TAIL_SPLIT = re.compile(r"\s+[-|]\s+|,\s|\s\(|\s/\s|\s\[")
+_TAIL_SPLIT = re.compile(r"\s+[-|]\s+|,\s|\s\(|\s/\s|\s\[|\s+w/")
 _GENERIC_SUFFIX = re.compile(
     r"\s*\b(?:gaming\s+)?(?:graphics?\s+card|video\s+card|desktop\s+processor|cpu\s+processor|processor|"
     r"desktop\s+memory|memory\s+kit|motherboard|power\s+supply|pc\s+case|computer\s+case|"
@@ -109,12 +113,27 @@ def display_name(title: str) -> str:
     return head or text
 
 
+# Sizes, sockets and connectors that contain words or letters which mean something else inside a model name
+# ("E-ATX" is not an "E" model, "Mini-ITX" is not a "Mini" model, "Core Ultra" is not an "Ultra" board).
+_NOT_MODEL_WORDS = re.compile(
+    r"\b(?:e-?atx|m-?atx|micro[\s-]?atx|mini[\s-]?itx|(?:mini|mid|full)[\s-]?tower|type[\s-]?c|intel\s+core(?:\s+ultra)?|core\s+ultra"
+    r"|(?:lga|socket)[\s-]?\d{3,4}|am[45])\b",
+    re.I,
+)
+_EIGHTY_PLUS = re.compile(r"(?<![a-z0-9])80\s?(?:plus(?![a-z])|\+)", re.I)  # an efficiency rating, not a "Plus" model
+# How a PSU title describes itself; "modular" and the rating are compared as specs instead.
+_PSU_WORDS = {"modular", "fully", "semi", "non", "certified", "certification", "certificate", "efficiency", "active", "pfc", "atx"}
+# Case titles are mostly description around a short model name.
+_CASE_DESCRIPTION = {
+    "gaming", "atx", "argb", "stylish", "panoramic", "dual", "chamber", "tempered", "glass", "premium", "aluminum",
+    "folding", "panels", "cool", "clear", "sided", "open", "view", "design", "modern", "aesthetic",
+}
 _STOPWORDS = set(
     """graphics graphic card video gpu cpu processor processors desktop unlocked boxed box tray
     edition motherboard mainboard memory ram kit internal solid state drive ssd hdd nvme m2
-    power supply psu case chassis tower mid full mini cooler cooling air liquid aio radiator
+    power supply psu case chassis tower mid full cooler cooling air liquid aio radiator
     with and for the w new original series generation socket pcie pci express support supports
-    geforce radeon nvidia amd intel core ultra ryzen black gb tb channel triple inch
+    geforce radeon nvidia amd intel ryzen black gb tb channel triple inch
     up to sequential read write speed speeds fast cache cores threads boost clock base
     architecture technology warranty year years compatible ready design lighting
     module modules desktop pc computer fan fans cooler heatsink heat sink sink version model
@@ -168,6 +187,7 @@ class ParsedPart:
             "_words": self.words,
             "_codes": sorted(self.codes),
             "_flags": sorted(self.flags),
+            "_rules": RULES_VERSION,
         }
 
 
@@ -296,6 +316,8 @@ def _parse_gpu(title: str, specs: dict) -> tuple[str, int | None, re.Match] | No
             break
     ref = GPUS.get(chip)
     specs["chip"] = pretty_chip(chip)
+    if m := re.search(r"gddr\s?(\d)(x?)", title, re.I):
+        specs["vram_type"] = f"GDDR{m.group(1)}{m.group(2).upper()}"
     if ref:
         default_vram, power, score, maker = ref
         specs.update(chip_maker=maker, tdp_w=power, score=score)
@@ -447,6 +469,8 @@ def _parse_storage(title: str, specs: dict, flags: set[str]) -> str | None:
         specs["pcie_gen"] = int(m.group(1) or m.group(2))
     if "heatsink" in low or "heat sink" in low:
         flags.add("heatsink")
+    if re.search(r"\b2230\b|\bmini\s+m\.?2\b", low):
+        flags.add("2230")  # the short drive for handhelds and small laptops
     return f"{kind.lower()}|{capacity}"
 
 
@@ -476,8 +500,9 @@ def _parse_psu(title: str, specs: dict) -> str | None:
         specs["modular"] = "Semi"
     elif re.search(r"non[\s-]?modular", low):
         specs["modular"] = "No"
-    if re.search(r"atx\s?3\.?[01]", low):
+    if m := re.search(r"atx\s?3\.?([01])", low):
         specs["atx3"] = True
+        specs["atx_version"] = f"3.{m.group(1)}"
     specs["form_factor"] = "SFX" if re.search(r"\bsfx", low) else "ATX"
     return f"{wattage}|{specs['form_factor'].lower()}"
 
@@ -539,7 +564,17 @@ def _parse_cooler(title: str, specs: dict) -> str | None:
 
 # --------------------------------------------------------------------------- main entry
 # Colour editions are separate SKUs (Gigabyte calls its white edition "ICE", MSI "Snow").
-_COLOR = re.compile(r"\b(white|pink|silver|ice|snow)\b", re.I)
+_COLOR = re.compile(r"\b(white|pink|silver|ice|snow|grey|gray|chrome)\b", re.I)
+# "RGB WE" is how ASUS coolers say White Edition ("WE" in capitals only, not the word "we").
+_WHITE_EDITION = re.compile(r"(?i:rgb)[\s-]WE(?![A-Za-z])")
+# "(Black)" in the middle of a title is not where the name ends: "Galahad (Black) ARGB UNI FAN SL ..."
+_COLOR_NOTE = re.compile(r"\s*\((?:black|white|grey|gray|silver|pink|chrome)\)", re.I)
+# Where a title stops naming the product and starts describing it.
+_DESCRIPTION = re.compile(r",\s|\sw/|\s[-|]\s")
+# A case sold together with a power supply costs far more than the empty case.
+_PSU_BUNDLE = re.compile(
+    r"\b\d{3,4}\s?w\b.{0,30}\bpsu\b|pre[\s-]?installed (?:\S+ ){0,4}psu\b|pre[\s-]?built setup", re.I
+)
 
 
 def _parse_accessory_part(clean: str, category: str, brand_hint: str | None) -> ParsedPart | None:
@@ -599,6 +634,8 @@ def parse_part(title: str, category: str, brand_hint: str | None = None) -> Pars
         remove_spans.append(match.group(0))
         for mod in _GPU_MODIFIERS.findall(name.lower()):
             flags.add(f"mod:{mod.replace(' ', '')}")
+        if fans := re.search(r"(?<![a-z0-9])([23])x(?![a-z0-9])", name, re.I):
+            specs["_fans"] = int(fans.group(1))  # MSI "Shadow 2X" / "Shadow 3X": compared when both say it
         key_tail = f"{chip}|{vram or '?'}"
     elif category == "motherboard":
         primary = _parse_motherboard(clean, specs, flags)
@@ -632,29 +669,61 @@ def parse_part(title: str, category: str, brand_hint: str | None = None) -> Pars
     else:
         return None
 
-    if m := _COLOR.search(clean):
-        flags.add(f"color:{m.group(1).lower()}")
-        specs["color"] = m.group(1).capitalize()
+    # Variants that a shorter title would otherwise absorb: fuzzy matching scores a subset of words 100.
+    if category == "case" and _PSU_BUNDLE.search(clean):
+        flags.add("psu-included")
+    if category == "motherboard" and re.search(r"\bargb\b", name, re.I):
+        flags.add("argb")  # sold beside the plain board, e.g. H610M-K and H610M-K ARGB
+    if category in ("gpu", "motherboard") and re.search(r"\bbtf\b", clean, re.I):
+        flags.add("btf")  # hidden-connector version (on a case, "BTF support" is only a feature)
+    # A RAM title says RGB only about the RAM. A cooler's description may mention it in passing
+    # ("RGB Fusion"), and most cases list their ARGB fans, so only an "RGB Edition" case counts.
+    rgb_text = {"ram": clean, "cooler": _DESCRIPTION.split(clean, maxsplit=1)[0]}.get(category)
+    if (rgb_text and re.search(r"\ba?rgb\b", rgb_text, re.I)) or (
+        category == "case" and re.search(r"\ba?rgb edition\b", clean, re.I)
+    ):
+        flags.add("rgb")
+
+    white_edition = bool(_WHITE_EDITION.search(clean))
+    color = "white" if white_edition else (m.group(1).lower() if (m := _COLOR.search(clean)) else None)
+    color = "grey" if color == "gray" else color
+    if category == "case" and not color and re.search(r"\bred\b", clean, re.I):
+        color = "red"  # only for cases: "Red Devil" cards and "Red" keyboard switches are not colours
+    if color:
+        flags.add(f"color:{color}")
+        specs["color"] = color.capitalize()
         if specs["color"].lower() not in name.lower():
             name = f"{name} ({specs['color']})"  # keep colour editions apart in the UI
 
     # Model words / codes come from the display name (marketing tail removed).
-    model_text = name
+    # "- UNI Fan SL Edition" sits in the description but names another model.
+    editions = [t for t in _DESCRIPTION.split(clean)[1:] if re.search(r"\bedition$", t.strip(), re.I)]
+    full_name = display_name(_COLOR_NOTE.sub("", clean))
+    model_text = _EIGHTY_PLUS.sub(" ", _NOT_MODEL_WORDS.sub(" ", " ".join([full_name, *editions])))
     for span in remove_spans:
         model_text = model_text.replace(span, " ")
     spec_values = {str(v) for v in specs.values() if isinstance(v, int | float) and not isinstance(v, bool)}
-    skip = _STOPWORDS | _brand_tokens(brand) | {"wifi", "white", "pink", "silver", "ice", "snow"}
+    skip = _STOPWORDS | _brand_tokens(brand) | {"wifi", "white", "pink", "silver", "ice", "snow", "grey", "gray", "chrome"}
+    if category == "case":
+        skip = skip | _CASE_DESCRIPTION | {"red"}
+    if category == "psu":
+        skip = skip | _PSU_WORDS
+    if white_edition:
+        skip = skip | {"we"}
     words, codes = [], set()
+    if category == "gpu" and re.search(r"(?<![a-z0-9])o\d{1,2}g(?![a-z0-9])", model_text, re.I):
+        words.append("oc")  # ASUS writes "O12G" for the OC edition with 12 GB
     for tok in tokens(model_text):
         if tok in skip:
             continue
         if any(ch.isdigit() for ch in tok):
             if not _SPEC_TOKEN.match(tok) and tok not in spec_values:
                 codes.add(tok)
-        elif len(tok) > 1 or tok in ("x", "a", "e", "f", "i", "p", "v"):
+        else:  # single letters too: B760M-K and B760M-R differ by one
             words.append(tok)
 
     if brand and not name.lower().startswith(brand.lower()) and brand.lower() not in name.lower():
         name = f"{brand} {name}"
     key = f"{category}|{(brand or '?').lower()}|{key_tail}"
-    return ParsedPart(category, brand, name[:300], key[:200], " ".join(words), frozenset(codes), frozenset(flags), specs)
+    model = " ".join(dict.fromkeys(words))  # each word once
+    return ParsedPart(category, brand, name[:300], key[:200], model, frozenset(codes), frozenset(flags), specs)

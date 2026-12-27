@@ -261,6 +261,20 @@ def seed_demo_shops(db: Session) -> dict:
     return {"shops": shops, "items": items}
 
 
+def rematch_if_rules_changed(db: Session, report: dict) -> None:
+    """Regroup the offers already stored when the matching rules are newer than the catalogue."""
+    from app.scraping.rematch import needs_rematch, rematch_all
+
+    if not needs_rematch(db):
+        return
+    try:
+        with db.begin_nested():  # a failure leaves the old grouping in place and the site running
+            report["rematch"] = rematch_all(db)
+    except Exception:
+        log.exception("Re-matching failed; keeping the previous product grouping")
+        report["rematch"] = "failed, see the log"
+
+
 def seed(db: Session) -> dict:
     """Idempotent start-up seed: stores, optional admin, optional demo data."""
     report: dict = {"stores": len(ensure_stores(db))}
@@ -271,6 +285,7 @@ def seed(db: Session) -> dict:
         report["admin"] = settings.admin_email
     if settings.seed_sample_data:
         report["sample_data"] = import_snapshot(db)
+    rematch_if_rules_changed(db, report)
     if settings.seed_demo_users:
         report["demo_users"] = seed_demo_users(db)
         report["demo_shops"] = seed_demo_shops(db)

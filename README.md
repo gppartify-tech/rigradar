@@ -205,8 +205,11 @@ one after another (a Redis lock prevents two scrapes at once).
    rejects things that are not real parts of the category (case fans in coolers, USB drives in storage,
    laptop RAM).
 4. **Match** – `matching.py` decides whether listings from different stores are the same product
-   (same key + same variant flags + same model codes + fuzzy-similar model words). It prefers missing
-   a match over a wrong match: comparing prices of two different cards would mislead users.
+   (same key + same variant flags + same model codes + the same variant words such as "OC", "Plus" or
+   "Vision" + fuzzy-similar model words). It prefers missing a match over a wrong match: comparing
+   prices of two different cards would mislead users. When the rules change (`RULES_VERSION` in
+   `normalize.py`), the next start re-groups the saved offers on its own; product ids are kept where
+   possible, and wishlists and listings follow their product.
 5. **Save** – `pipeline.py` updates offers, writes a `price_history` row for every change, marks
    listings that disappeared, refreshes each product's best price, then checks wishlist alerts.
 

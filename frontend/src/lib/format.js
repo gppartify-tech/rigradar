@@ -111,6 +111,8 @@ export const SPEC_FORMAT = {
   efficiency: ["Efficiency"],
   modular: ["Modular", (v) => ({ Full: "Fully modular", Semi: "Semi-modular", No: "Non-modular" })[v] ?? v],
   atx3: ["ATX 3.x ready", yesNo],
+  atx_version: ["ATX version"],
+  vram_type: ["Video memory type"],
   supports: ["Fits boards", (v) => (Array.isArray(v) ? v.join(", ") : v)],
   glass: ["Glass side panel", yesNo],
   cooler_type: ["Cooler type"],
