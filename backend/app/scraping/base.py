@@ -22,7 +22,7 @@ import re
 import time
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit
 
 from app.config import settings
 from app.scraping.robots import ALLOW_ALL, RobotsRules
@@ -87,8 +87,17 @@ def parse_price(text: str | None) -> Decimal | None:
 
 
 def strip_query(url: str) -> str:
+    """Drop tracking and sorting parameters from a product address.
+
+    OpenCart's "product_id" stays on its generic addresses: a product without a name-based one is
+    linked as ".../product/product?product_id=123", and without the number that is "not found".
+    """
     parts = urlsplit(url)
-    return f"{parts.scheme}://{parts.netloc}{parts.path}"
+    address = f"{parts.scheme}://{parts.netloc}{parts.path}"
+    if not parts.path.endswith(("/product/product", "/index.php")):
+        return address
+    keep = [(k, v) for k, v in parse_qsl(parts.query) if k in ("route", "product_id")]
+    return f"{address}?{urlencode(keep, safe='/')}" if keep else address
 
 
 def absolute(base: str, url: str | None) -> str | None:

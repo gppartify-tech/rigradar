@@ -45,6 +45,18 @@ def test_compujordan_parser():
     assert items[-1].in_stock is None  # neither a button nor a label
 
 
+@pytest.mark.parametrize("url, kept", [
+    ("https://os-jo.com/some-graphics-card?sort=price&page=2", "https://os-jo.com/some-graphics-card"),
+    ("https://os-jo.com/product/product?product_id=10759", "https://os-jo.com/product/product?product_id=10759"),
+    ("https://os-jo.com/product/product?path=59&product_id=7&limit=100",
+     "https://os-jo.com/product/product?product_id=7"),
+    ("https://compujordan.com/index.php?route=product/product&product_id=7&sort=price",
+     "https://compujordan.com/index.php?route=product/product&product_id=7"),
+])
+def test_product_address_keeps_the_number_it_needs(url, kept):
+    assert strip_query(url) == kept
+
+
 def test_oriental_parser():
     html = (FIXTURES / "oriental_category.html").read_text(encoding="utf-8")
     items, next_url = oriental.parse_category_page(html, "cpu", "https://os-jo.com")
