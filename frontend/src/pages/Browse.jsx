@@ -209,7 +209,7 @@ export default function Browse() {
             <li key={`${key}-${value}`}>
               <button
                 onClick={() => remove(key, value)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-brand-700 px-3 text-xs font-semibold text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-ink-950"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-brand-600 px-3 text-xs font-semibold text-white hover:bg-brand-700"
               >
                 {filterLabel(key, value)} <X className="h-3.5 w-3.5" aria-label="remove filter" />
               </button>

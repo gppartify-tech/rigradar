@@ -39,9 +39,9 @@ with an AI assistant, and lets them sell their own used parts.
 ## Design
 
 The interface follows a flat "marketplace" layout: search first, visible filters, and the price as the
-largest thing on every card. Colours are emerald (links, prices) and orange (the main action and deals)
-on warm neutrals, with Space Grotesk headings and DM Sans text (self-hosted, with an Arabic fallback).
-The direction, palette, font pairing and accessibility checklist came from the
+largest thing on every card. Colours are the "Cyber Blue" palette: #2563EB (buttons), #38BDF8 (highlights), #1E293B and #0B1120
+(dark surfaces) and #F8FAFC (light background), with Space Grotesk headings and DM Sans text (self-hosted, with an Arabic fallback).
+The direction, font pairing and accessibility checklist came from the
 [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) design guide.
 
 All colours, fonts and shared button/card styles are in `frontend/src/index.css`, in light and dark.

@@ -25,7 +25,7 @@ const STEPS = [
 const discount = (deal) => `−${Math.round(deal.drop_pct)}%`;
 
 function DealBadge({ deal }) {
-  return <span className="rounded-md bg-accent-500 px-2 py-0.5 text-xs font-bold text-ink-950">{discount(deal)}</span>;
+  return <span className="rounded-md bg-brand-600 px-2 py-0.5 text-xs font-bold text-white">{discount(deal)}</span>;
 }
 
 // Rings like the logo's radar: flat decoration, hidden from screen readers.
@@ -52,7 +52,7 @@ function Hero({ deals }) {
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-brand-300">PC prices in Jordan, side by side</p>
           <h1 className="mt-3 text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl">
-            Find the lowest price for any <span className="text-accent-400">PC part</span>
+            Find the lowest price for any <span className="text-brand-400">PC part</span>
           </h1>
           <form
             className="mt-7 flex flex-col gap-2 rounded-xl bg-white p-2 sm:flex-row dark:bg-ink-900"
@@ -98,7 +98,7 @@ function Hero({ deals }) {
         {deals.length > 0 && (
           <div className="rounded-2xl bg-white p-2 text-ink-900 dark:bg-ink-900 dark:text-ink-50">
             <h2 className="flex items-center gap-2 px-3 py-2 text-sm font-bold uppercase tracking-widest">
-              <TrendingDown className="h-4 w-4 text-accent-600" aria-hidden="true" /> Biggest price drops
+              <TrendingDown className="h-4 w-4 text-brand-600" aria-hidden="true" /> Biggest price drops
             </h2>
             <ul>
               {deals.map((deal) => (
@@ -174,7 +174,7 @@ function Categories() {
           </span>
         </Link>
         {tiles.map((c) => <Tile key={c.slug} {...c} />)}
-        <Link to="/builder" className="flex min-h-32 flex-col justify-between gap-3 rounded-2xl bg-accent-500 p-4 text-ink-950 transition-colors hover:bg-accent-400">
+        <Link to="/builder" className="flex min-h-32 flex-col justify-between gap-3 rounded-2xl bg-brand-600 p-4 text-white transition-colors hover:bg-brand-700">
           <Wrench className="h-7 w-7" aria-hidden="true" />
           <span>
             <span className="block font-display text-lg font-bold leading-tight">Build a whole PC</span>

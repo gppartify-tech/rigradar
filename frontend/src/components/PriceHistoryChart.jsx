@@ -7,9 +7,9 @@ import { Spinner } from "./ui";
 
 // Chart chrome from the validated palette (light mode).
 const INK_LIGHT = { muted: "#898781", grid: "#e1e0d9", axis: "#c3c2b7", surface: "#ffffff" };
-const INK_DARK = { muted: "#94a096", grid: "#222b27", axis: "#313c36", surface: "#141b18" };
+const INK_DARK = { muted: "#94a3b8", grid: "#1e293b", axis: "#334155", surface: "#131c31" };
 // Each store's identity colour has a lighter/darker step for the dark card (same hues, validated
-// with the palette validator: all pairs distinguishable, >= 3:1 contrast on #141b18).
+// with the palette validator: all pairs distinguishable, >= 3:1 contrast on #131c31).
 const DARK_LINE = { "#2a78d6": "#3987e5", "#eb6834": "#d95926", "#1baf7a": "#199e70" };
 const lineColor = (store, isDark) => {
   const base = storeDot(store);

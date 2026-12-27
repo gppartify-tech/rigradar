@@ -5,48 +5,38 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---- Design tokens ------------------------------------------------------ */
-/* Design system made with the "UI UX Pro Max" skill: flat marketplace layout, its e-commerce palette
-   ("success green + urgency orange") and the Space Grotesk / DM Sans type pairing.
+/* "Cyber Blue" palette (#F8FAFC #38BDF8 #2563EB #1E293B #0B1120) on a flat marketplace layout made
+   with the "UI UX Pro Max" skill, with its Space Grotesk / DM Sans type pairing.
    Change a colour here and the whole site follows. */
 @theme {
   --font-sans: "DM Sans Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* brand = emerald: links, buttons, prices */
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-200: #a7f3d0;
-  --color-brand-300: #6ee7b7;
-  --color-brand-400: #34d399;
-  --color-brand-500: #10b981;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
-  --color-brand-800: #065f46;
-  --color-brand-900: #064e3b;
-  --color-brand-950: #022c22;
+  /* brand = blue (sky in the 300-400 steps, for dark backgrounds): links, buttons, prices */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
 
-  /* accent = orange: the one main action on a screen, and deals */
-  --color-accent-50: #fff7ed;
-  --color-accent-100: #ffedd5;
-  --color-accent-200: #fed7aa;
-  --color-accent-300: #fdba74;
-  --color-accent-400: #fb923c;
-  --color-accent-500: #f97316;
-  --color-accent-600: #ea580c;
-  --color-accent-700: #c2410c;
-
-  /* ink = neutrals with a slight green tint (text, borders, surfaces) */
-  --color-ink-50: #f6f7f4;
-  --color-ink-100: #eceee9;
-  --color-ink-200: #dfe3db;
-  --color-ink-300: #c6cdc2;
-  --color-ink-400: #94a096;
-  --color-ink-500: #5f6c63;
-  --color-ink-600: #47534c;
-  --color-ink-700: #313c36;
-  --color-ink-800: #222b27;
-  --color-ink-900: #141b18;
-  --color-ink-950: #0b100e;
+  /* ink = slate neutrals (text, borders, surfaces) */
+  --color-ink-50: #f8fafc;
+  --color-ink-100: #f1f5f9;
+  --color-ink-200: #e2e8f0;
+  --color-ink-300: #cbd5e1;
+  --color-ink-400: #94a3b8;
+  --color-ink-500: #5b6b82;
+  --color-ink-600: #475569;
+  --color-ink-700: #334155;
+  --color-ink-800: #1e293b;
+  --color-ink-900: #131c31;
+  --color-ink-950: #0b1120;
 
   /* Store identity colours = categorical slots 1-3 of the validated chart palette.
      They are used for the little dots next to store names and for chart lines. */
@@ -114,10 +104,10 @@
   }
   /* use together with .btn, e.g. className="btn btn-primary" */
   .btn-primary {
-    @apply bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-ink-950 dark:hover:bg-brand-300;
+    @apply bg-brand-600 text-white hover:bg-brand-700;
   }
   .btn-accent {
-    @apply bg-accent-500 text-ink-950 hover:bg-accent-400;
+    @apply bg-brand-600 text-white hover:bg-brand-700;
   }
   .btn-secondary {
     @apply border border-ink-300 bg-white text-ink-800 hover:border-ink-900 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:hover:border-ink-300;

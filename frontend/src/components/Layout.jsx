@@ -20,11 +20,11 @@ const NAV = [
 function Logo({ className = "" }) {
   return (
     <Link to="/" className={`flex shrink-0 items-center gap-2 ${className}`}>
-      <span className="rounded-lg bg-brand-700 p-1.5 text-white dark:bg-brand-400 dark:text-ink-950">
+      <span className="rounded-lg bg-brand-600 p-1.5 text-white">
         <Radar className="h-5 w-5" aria-hidden="true" />
       </span>
       <span className="font-display text-xl font-bold tracking-tight">Partify</span>
-      <span className="hidden rounded bg-accent-500 px-1 py-0.5 text-[10px] font-bold text-ink-950 sm:inline">JO</span>
+      <span className="hidden rounded bg-brand-600 px-1 py-0.5 text-[10px] font-bold text-white sm:inline">JO</span>
     </Link>
   );
 }
@@ -89,7 +89,7 @@ function NotificationBell() {
     <Link to="/notifications" className="relative rounded-lg p-2.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white" aria-label={`Notifications (${unread} unread)`}>
       <Bell className="h-5 w-5" />
       {unread > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[11px] font-bold text-ink-950">
+        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-[11px] font-bold text-white">
           {unread > 9 ? "9+" : unread}
         </span>
       )}
@@ -238,7 +238,7 @@ function CategoryBar() {
               key={slug}
               to={`/parts/${slug}`}
               aria-current={active ? "page" : undefined}
-              className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-[3px] px-2.5 py-2.5 text-sm font-medium transition-colors xl:gap-1 xl:px-1.5 xl:text-[13px] ${active ? "border-accent-500 text-ink-900 dark:text-white" : "border-transparent text-ink-600 hover:border-ink-300 hover:text-ink-900 dark:text-ink-300 dark:hover:border-ink-600 dark:hover:text-white"}`}
+              className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-[3px] px-2.5 py-2.5 text-sm font-medium transition-colors xl:gap-1 xl:px-1.5 xl:text-[13px] ${active ? "border-brand-600 dark:border-brand-400 text-ink-900 dark:text-white" : "border-transparent text-ink-600 hover:border-ink-300 hover:text-ink-900 dark:text-ink-300 dark:hover:border-ink-600 dark:hover:text-white"}`}
             >
               <Icon className="h-4 w-4 xl:h-3.5 xl:w-3.5" aria-hidden="true" /> {name}
             </Link>

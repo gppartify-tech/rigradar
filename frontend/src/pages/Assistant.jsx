@@ -119,7 +119,7 @@ export default function Assistant() {
       <div className="flex-1 space-y-5 overflow-y-auto py-6">
         {messages.length === 0 && (
           <div className="py-8 text-center">
-            <Sparkles className="mx-auto h-10 w-10 text-accent-500" aria-hidden="true" />
+            <Sparkles className="mx-auto h-10 w-10 text-brand-500" aria-hidden="true" />
             <h2 className="mt-3 text-xl font-bold">What are you building?</h2>
             <p className="mx-auto mt-1 max-w-md text-sm text-ink-500 dark:text-ink-400">
               Tell me your budget, what you'll use the PC for and any parts you already have. I'll suggest compatible parts

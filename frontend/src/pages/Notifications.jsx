@@ -59,7 +59,7 @@ export default function Notifications() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="font-semibold">{n.title}</h2>
-                    {!n.is_read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent-500" aria-label="unread" />}
+                    {!n.is_read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-600" aria-label="unread" />}
                   </div>
                   <p className="mt-0.5 text-sm text-ink-600 dark:text-ink-300">{n.body}</p>
                   <p className="mt-1 text-xs text-ink-500 dark:text-ink-400">{timeAgo(n.created_at)}</p>

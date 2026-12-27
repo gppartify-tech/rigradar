@@ -15,7 +15,7 @@ function AuthCard({ title, subtitle, children }) {
     <div className="container-page py-10 sm:py-14">
       <div className="card mx-auto grid max-w-4xl overflow-hidden lg:grid-cols-[1fr_1.2fr]">
         <aside className="hidden bg-brand-900 p-8 text-white lg:block dark:bg-brand-950">
-          <Radar className="h-10 w-10 text-accent-400" aria-hidden="true" />
+          <Radar className="h-10 w-10 text-brand-400" aria-hidden="true" />
           <ul className="mt-10 space-y-6">
             {PERKS.map(([Icon, name, text]) => (
               <li key={name} className="flex gap-3">
