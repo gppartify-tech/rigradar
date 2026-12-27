@@ -81,6 +81,10 @@ class Settings(BaseSettings):
     chat_fallbacks: bool = True
     chat_rate_limit_per_10min: int = 30
 
+    # --- Log-in protection (wrong passwords allowed in 15 minutes) ---
+    login_max_failures: int = 10              # for one account
+    login_max_failures_per_address: int = 30  # from one network address
+
     # --- Seeding ---
     admin_email: str | None = None
     admin_password: str | None = None

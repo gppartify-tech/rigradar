@@ -28,6 +28,34 @@ from app.models import ScrapeRun  # noqa: E402
 from app.scraping.base import ScrapedItem, ScrapeResult  # noqa: E402
 from app.scraping.pipeline import persist_and_alert  # noqa: E402
 from app.scraping.runner import ensure_stores  # noqa: E402
+from app.services import ratelimit  # noqa: E402
+
+
+class _Counters:
+    """The few Redis commands the rate limiter uses, kept in memory."""
+
+    def __init__(self):
+        self.values = {}
+
+    def incr(self, key):
+        self.values[key] = self.values.get(key, 0) + 1
+        return self.values[key]
+
+    def decr(self, key):
+        self.values[key] -= 1
+
+    def delete(self, key):
+        self.values.pop(key, None)
+
+    def expire(self, key, seconds):
+        pass
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits(monkeypatch):
+    """Every test starts with nothing counted, so one test cannot get another refused."""
+    counters = _Counters()
+    monkeypatch.setattr(ratelimit, "_redis", lambda: counters)
 
 
 @pytest.fixture(scope="session", autouse=True)

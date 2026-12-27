@@ -252,6 +252,9 @@ listings. Phone numbers are shown to logged-in visitors only.
 ## API overview
 Full interactive docs at `/docs` (use **Authorize** to log in).
 
+Wrong passwords are limited to 10 per account and 30 per network address every 15 minutes
+(`LOGIN_MAX_FAILURES`, `LOGIN_MAX_FAILURES_PER_ADDRESS`), counted in Redis.
+
 | Area | Endpoints |
 |---|---|
 | Auth | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
@@ -270,7 +273,7 @@ Full interactive docs at `/docs` (use **Authorize** to log in).
 ```bash
 cd backend
 createdb -U rigradar rigradar_test       # once (or set TEST_DATABASE_URL)
-pytest                                   # 140 tests
+pytest                                   # 185 tests
 ```
 
 They cover the three parsers (on real saved store pages), robots.txt rules, title normalisation and
