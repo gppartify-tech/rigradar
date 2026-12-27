@@ -122,7 +122,7 @@ To have the website update itself whenever new code is pushed to GitHub, start i
 instead of `docker compose up`:
 
 ```bash
-git clone https://github.com/<you>/rigradar.git && cd rigradar    # once
+git clone https://github.com/gppartify-tech/rigradar.git && cd rigradar    # once
 bash scripts/live.sh                                              # Git Bash / Linux / macOS
 ```
 

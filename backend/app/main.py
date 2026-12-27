@@ -5,10 +5,14 @@ API docs:      http://localhost:8000/docs
 """
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+from sqlalchemy.exc import DataError
 
 from app.config import settings
 from app.database import engine
@@ -33,6 +37,21 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(DataError)
+def database_rejected_value(request: Request, exc: DataError):
+    """A number too large or a NUL character: the caller's mistake, not a server crash."""
+    return JSONResponse({"detail": "Invalid input"}, status_code=422)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError):
+    # A mistyped address such as /api/products/abc is simply a page that doesn't exist.
+    if any(error["loc"][0] == "path" for error in exc.errors()):
+        return JSONResponse({"detail": "Not found"}, status_code=404)
+    return await request_validation_exception_handler(request, exc)
+
 
 for module in (auth, users, catalog, wishlist, notifications, marketplace, shops, builds, chat, admin):
     app.include_router(module.router)

@@ -246,6 +246,11 @@ class ListingImageOut(ORM):
 
 
 class _ListingFields(BaseModel):
+    @field_validator("title", "description", mode="before", check_fields=False)
+    @classmethod
+    def _strip(cls, v):
+        return v.strip() if isinstance(v, str) else v
+
     @field_validator("category", check_fields=False)
     @classmethod
     def _check_category(cls, v):

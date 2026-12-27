@@ -9,6 +9,7 @@ from __future__ import annotations
 import gzip
 import json
 import logging
+import secrets
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -16,11 +17,11 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.config import PUBLIC_ADMIN_PASSWORD, settings
 from app.constants import CATEGORY_SLUGS
 from app.models import Offer, PriceHistory, Product, Store, User
 from app.scraping.runner import ensure_stores
-from app.security import hash_password
+from app.security import hash_password, verify_password
 
 log = logging.getLogger(__name__)
 SNAPSHOT_PATH = Path(__file__).parent / "data" / "sample_snapshot.json.gz"
@@ -36,6 +37,19 @@ def create_admin(db: Session, email: str, password: str, username: str = "admin"
         user.is_admin = True
     db.flush()
     return user
+
+
+def secure_admin(db: Session) -> None:
+    """Set up the admin from .env, never leaving an admin on the password printed in .env.example."""
+    password = settings.admin_password
+    if password == PUBLIC_ADMIN_PASSWORD:
+        password = None
+    if settings.admin_email and password:
+        create_admin(db, settings.admin_email, password, settings.admin_username)
+    for admin in db.scalars(select(User).where(User.is_admin)):
+        if verify_password(PUBLIC_ADMIN_PASSWORD, admin.password_hash):
+            admin.password_hash = hash_password(password or secrets.token_urlsafe(32))
+    db.flush()
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -250,8 +264,10 @@ def seed_demo_shops(db: Session) -> dict:
 def seed(db: Session) -> dict:
     """Idempotent start-up seed: stores, optional admin, optional demo data."""
     report: dict = {"stores": len(ensure_stores(db))}
-    if settings.admin_email and settings.admin_password:
-        create_admin(db, settings.admin_email, settings.admin_password, settings.admin_username)
+    secure_admin(db)
+    if settings.admin_password == PUBLIC_ADMIN_PASSWORD:
+        report["admin"] = "off: set ADMIN_PASSWORD in .env to use the admin account"
+    elif settings.admin_email and settings.admin_password:
         report["admin"] = settings.admin_email
     if settings.seed_sample_data:
         report["sample_data"] = import_snapshot(db)

@@ -4,9 +4,20 @@ Every setting has a sensible default for local development, so the app runs
 with zero configuration. Override anything in production via env vars, e.g.
 DATABASE_URL=postgresql+psycopg://user:pass@db:5432/rigradar
 """
+import logging
+import secrets
 from functools import lru_cache
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# These values are written in this public repository, so they protect nothing.
+PUBLIC_SECRET_KEYS = {
+    "",
+    "dev-secret-change-me-in-production-please-32+chars",
+    "change-me-to-a-long-random-string",
+}
+PUBLIC_ADMIN_PASSWORD = "change-me-please"
 
 
 class Settings(BaseSettings):
@@ -78,6 +89,15 @@ class Settings(BaseSettings):
     seed_sample_data: bool = True
     # Demo accounts + marketplace ads for presentations. They share a public password: keep OFF in production.
     seed_demo_users: bool = False
+
+    @model_validator(mode="after")
+    def _replace_public_secret(self):
+        if self.secret_key in PUBLIC_SECRET_KEYS:
+            self.secret_key = secrets.token_urlsafe(48)
+            logging.getLogger(__name__).warning(
+                "SECRET_KEY is not set: using a random one, so logins end when the server restarts."
+            )
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:
