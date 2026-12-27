@@ -43,7 +43,7 @@ def persist_result(db: Session, store: Store, result: ScrapeResult, run: ScrapeR
             parsed = parse_part(item.title, item.category, item.brand_hint)
             if parsed is None:
                 continue  # not a real part of this category (fan, USB drive, laptop RAM...)
-            product, created = find_or_create_product(db, parsed, item.image_url)
+            product, created = find_or_create_product(db, parsed, item.image_url, store.id, item.title[:400])
             offer = Offer(
                 product_id=product.id,
                 store_id=store.id,

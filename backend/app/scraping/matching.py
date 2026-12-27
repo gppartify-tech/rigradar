@@ -10,6 +10,7 @@ Two listings are the same product when ALL of these hold:
 5. same variant words                 ("Pro", "Mini", "Evo" ...)
 6. no conflict between specs both titles state (CL36 is not CL40, Gold is not Bronze)
 7. similar model words                (one name may say more, but not something else)
+8. the store does not already list it under another title (processors excepted: tray and box)
 
 We deliberately prefer *missing* a match over a wrong one: two separate product
 pages are a small annoyance, but comparing the prices of two different cards
@@ -17,11 +18,14 @@ would mislead users.
 """
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
+
 from rapidfuzz import fuzz
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Product
+from app.models import Offer, Product
 from app.scraping.accessories import UNIDENTIFIED
 from app.scraping.normalize import ParsedPart
 
@@ -53,7 +57,7 @@ VARIANT_WORDS = {
     "gundam", "evangelion", "cyberpunk",  # special editions
 }
 # Specs that tell two parts apart when both titles state them.
-CONFLICTING_SPECS = ("cas_latency", "efficiency", "modular", "atx_version", "vram_type", "_suffix", "_fans")
+CONFLICTING_SPECS = ("cas_latency", "efficiency", "modular", "atx_version", "vram_type", "finish", "drive_format", "_suffix", "_fans")
 
 
 def suffixes(words: set[str]) -> set[str]:
@@ -100,12 +104,30 @@ def is_same_part(parsed: ParsedPart, product: Product) -> tuple[bool, float]:
     return words_match(parsed.words, specs.get("_words", ""), THRESHOLDS.get(parsed.category, 87))
 
 
+def listing_name(title: str) -> str:
+    """A title without spelling noise, to tell a repeated listing from a second product."""
+    return re.sub(r"[^a-z0-9]", "", title.lower().replace("(copy)", ""))
+
+
+def sold_separately(category: str, title: str, listed: Iterable[str]) -> bool:
+    """A store that lists two different titles sells two different things (colour, finish, model).
+
+    `listed` are the titles that store already has on a product. Processors are the exception:
+    "Tray" and "Box" are the same chip.
+    """
+    return category != "cpu" and any(listing_name(other) != listing_name(title) for other in listed)
+
+
 def best_match(parsed: ParsedPart, candidates: list[Product]) -> Product | None:
-    best, best_score = None, -1.0
+    best, best_score = None, (-1.0, -1.0)
     for product in candidates:
         same, score = is_same_part(parsed, product)
-        if same and score > best_score:
-            best, best_score = product, score
+        if not same:
+            continue
+        # Several products can fit: take the one whose name is closest.
+        rank = (score, fuzz.token_sort_ratio(parsed.name.lower(), product.name.lower()))
+        if rank > best_score:
+            best, best_score = product, rank
     return best
 
 
@@ -123,10 +145,20 @@ def add_details(product: Product, parsed: ParsedPart, image_url: str | None) -> 
         product.image_url = image_url
 
 
-def find_or_create_product(db: Session, parsed: ParsedPart, image_url: str | None) -> tuple[Product, bool]:
+def find_or_create_product(
+    db: Session, parsed: ParsedPart, image_url: str | None, store_id: int, title: str
+) -> tuple[Product, bool]:
     candidates = db.scalars(
         select(Product).where(Product.category == parsed.category, Product.match_key == parsed.key)
     ).all()
+    listed: dict[int, list[str]] = {}  # what this store already sells under each candidate
+    for product_id, other in db.execute(
+        select(Offer.product_id, Offer.title).where(
+            Offer.store_id == store_id, Offer.is_active, Offer.product_id.in_([p.id for p in candidates])
+        )
+    ):
+        listed.setdefault(product_id, []).append(other)
+    candidates = [p for p in candidates if not sold_separately(parsed.category, title, listed.get(p.id, []))]
     product = best_match(parsed, candidates)
     if product is not None:
         add_details(product, parsed, image_url)

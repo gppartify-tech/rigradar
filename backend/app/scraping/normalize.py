@@ -27,7 +27,7 @@ from app.scraping.accessories import UNIDENTIFIED, detect_accessory_brand, model
 
 # Raise this whenever a change here or in matching.py can group listings differently:
 # the next start then re-matches the offers already in the database (see seed.py).
-RULES_VERSION = 2
+RULES_VERSION = 3
 
 # --------------------------------------------------------------------------- brands
 _BRANDS: list[tuple[str, str]] = [
@@ -420,7 +420,7 @@ def _parse_ram(title: str, specs: dict) -> str | None:
         specs["speed_mhz"] = speed
     if m := re.search(r"(?<![a-z0-9])c(?:l)?\s?(\d{2})(?![0-9])", low):
         specs["cas_latency"] = int(m.group(1))
-    specs["rgb"] = bool(re.search(r"\b(a?rgb)\b", low))
+    specs["rgb"] = bool(re.search(r"\b(a?rgb)\b", _NON_RGB.sub("", low)))
     return f"{(mtype or '?').lower()}|{total}|{modules}|{speed or '?'}"
 
 
@@ -465,6 +465,10 @@ def _parse_storage(title: str, specs: dict, flags: set[str]) -> str | None:
     else:
         kind = "SSD"
     specs.update(storage_type=kind, capacity_gb=capacity)
+    if re.search(r"(?<![\d.])2\.5(?!\d)", low):
+        specs["drive_format"] = '2.5"'
+    elif re.search(r"\bm\.?2\b", low):
+        specs["drive_format"] = "M.2"
     if m := re.search(r"gen\s?([345])|pcie\s?([345])(?:\.0)?", low):
         specs["pcie_gen"] = int(m.group(1) or m.group(2))
     if "heatsink" in low or "heat sink" in low:
@@ -566,6 +570,7 @@ def _parse_cooler(title: str, specs: dict) -> str | None:
 # Colour editions are separate SKUs (Gigabyte calls its white edition "ICE", MSI "Snow").
 _COLOR = re.compile(r"\b(white|pink|silver|ice|snow|grey|gray|chrome)\b", re.I)
 # "RGB WE" is how ASUS coolers say White Edition ("WE" in capitals only, not the word "we").
+_NON_RGB = re.compile(r"\bnon[\s-]?a?rgb\b", re.I)
 _WHITE_EDITION = re.compile(r"(?i:rgb)[\s-]WE(?![A-Za-z])")
 # "(Black)" in the middle of a title is not where the name ends: "Galahad (Black) ARGB UNI FAN SL ..."
 _COLOR_NOTE = re.compile(r"\s*\((?:black|white|grey|gray|silver|pink|chrome)\)", re.I)
@@ -679,7 +684,7 @@ def parse_part(title: str, category: str, brand_hint: str | None = None) -> Pars
     # A RAM title says RGB only about the RAM. A cooler's description may mention it in passing
     # ("RGB Fusion"), and most cases list their ARGB fans, so only an "RGB Edition" case counts.
     rgb_text = {"ram": clean, "cooler": _DESCRIPTION.split(clean, maxsplit=1)[0]}.get(category)
-    if (rgb_text and re.search(r"\ba?rgb\b", rgb_text, re.I)) or (
+    if (rgb_text and re.search(r"\ba?rgb\b", _NON_RGB.sub("", rgb_text), re.I)) or (
         category == "case" and re.search(r"\ba?rgb edition\b", clean, re.I)
     ):
         flags.add("rgb")

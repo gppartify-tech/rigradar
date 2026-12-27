@@ -232,6 +232,8 @@ def _parse_mouse(title: str) -> Accessory | None:
         if 25 <= int(m.group(1)) <= 180:
             specs["weight_g"] = int(m.group(1))
     specs["gaming"] = bool(re.search(r"gam(?:ing|er)|esport", low))
+    if m := re.search(r"\b(glossy|matte)\b", low):
+        specs["finish"] = m.group(1).title()
     if re.search(r"vertical", low):
         specs["shape"] = "Vertical"
     elif re.search(r"trackball", low):

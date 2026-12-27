@@ -84,6 +84,24 @@ def test_back_in_stock_alert(db):
     assert "back_in_stock" in kinds
 
 
+def test_a_store_with_two_titles_sells_two_products(db):
+    scrape_into(db, "oriental", [
+        item("a", "NZXT H7 Flow Mid Tower Gaming Case", "case", 80),
+        item("b", "NZXT H7 Flow RGB Mid Tower Gaming Case", "case", 95),
+        item("t", "Intel Core i5-13400F Processor (Tray)", "cpu", 99),
+        item("x", "Intel Core i5-13400F Processor Box", "cpu", 109),
+    ])
+    scrape_into(db, "igeek", [item("c", "NZXT H7 Flow RGB Mid-Tower Gaming Case", "case", 90)])
+    cases = db.scalars(select(Product).where(Product.category == "case")).all()
+    assert sorted(p.offer_count for p in cases) == [1, 2]  # the other store still joins one of them
+    assert max(cases, key=lambda p: p.offer_count).best_price == 90
+    cpus = db.scalars(select(Product).where(Product.category == "cpu")).all()
+    assert [len(p.offers) for p in cpus] == [2]  # tray and box stay together
+    rematch_all(db)
+    db.commit()
+    assert sorted(p.offer_count for p in db.scalars(select(Product).where(Product.category == "case"))) == [1, 2]
+
+
 def test_rematch_splits_a_wrong_merge_and_keeps_ids(db):
     """Data grouped by older rules is regrouped; ids, wishlists and links survive."""
     scrape_into(db, "igeek", [item("k", "ASUS Prime B760M-K D4 mATX Motherboard", "motherboard", 99)])

@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Listing, Notification, Offer, PriceHistory, Product, WishlistItem
-from app.scraping.matching import add_details, best_match
+from app.scraping.matching import add_details, best_match, sold_separately
 from app.scraping.normalize import RULES_VERSION, parse_part
 from app.scraping.pipeline import refresh_products
 
@@ -27,14 +27,16 @@ def rematch_all(db: Session) -> dict:
     products = {p.id: p for p in db.scalars(select(Product))}
     offers = list(db.scalars(select(Offer).order_by(Offer.store_id, Offer.id)))
     parsed = {o.id: parse_part(o.title, o.category, products[o.product_id].brand) for o in offers}
-    # Offers that carry their product's name go first, so that group keeps the product's id.
-    offers.sort(key=lambda o: parsed[o.id] is None or parsed[o.id].name != products[o.product_id].name)
+    # Listed offers go before delisted ones; among them, those that carry their product's name go
+    # first, so that group keeps the product's id.
+    offers.sort(key=lambda o: (not o.is_active, parsed[o.id] is None or parsed[o.id].name != products[o.product_id].name))
 
     groups: dict[str, list[Product]] = {}  # match key -> products rebuilt so far
     kept: set[int] = set()  # ids of old products that are in use again
     moved_to: dict[int, int] = {}  # old id -> where its first offer went
     lost_offers: set[int] = set()
     result: set[Product] = set()
+    listed: dict[tuple[int, int], list[str]] = {}  # (product id, store id) -> titles on sale there
     created = dropped = 0
 
     for offer in offers:
@@ -46,7 +48,10 @@ def rematch_all(db: Session) -> dict:
             dropped += 1
             continue
         candidates = groups.setdefault(part.key, [])
-        product = best_match(part, candidates)
+        product = best_match(part, [
+            p for p in candidates
+            if not (offer.is_active and sold_separately(part.category, offer.title, listed.get((p.id, offer.store_id), [])))
+        ])
         if product is not None:
             add_details(product, part, offer.image_url)
         else:
@@ -69,6 +74,8 @@ def rematch_all(db: Session) -> dict:
             lost_offers.add(old.id)
             offer.product_id = product.id
         result.add(product)
+        if offer.is_active:
+            listed.setdefault((product.id, offer.store_id), []).append(offer.title)
     db.flush()
 
     # A product that lost offers may still show the other variant's picture.

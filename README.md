@@ -206,7 +206,8 @@ one after another (a Redis lock prevents two scrapes at once).
    laptop RAM).
 4. **Match** – `matching.py` decides whether listings from different stores are the same product
    (same key + same variant flags + same model codes + the same variant words such as "OC", "Plus" or
-   "Vision" + fuzzy-similar model words). It prefers missing a match over a wrong match: comparing
+   "Vision" + fuzzy-similar model words; and if one store lists two different titles, they stay two
+   products). It prefers missing a match over a wrong match: comparing
    prices of two different cards would mislead users. When the rules change (`RULES_VERSION` in
    `normalize.py`), the next start re-groups the saved offers on its own; product ids are kept where
    possible, and wishlists and listings follow their product.

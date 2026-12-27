@@ -113,6 +113,8 @@ export const SPEC_FORMAT = {
   atx3: ["ATX 3.x ready", yesNo],
   atx_version: ["ATX version"],
   vram_type: ["Video memory type"],
+  drive_format: ["Drive format"],
+  finish: ["Finish"],
   supports: ["Fits boards", (v) => (Array.isArray(v) ? v.join(", ") : v)],
   glass: ["Glass side panel", yesNo],
   cooler_type: ["Cooler type"],
