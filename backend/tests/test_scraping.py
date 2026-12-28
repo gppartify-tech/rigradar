@@ -328,3 +328,15 @@ def test_cut_off_category_is_not_marked_complete(monkeypatch):
     monkeypatch.setattr(settings, "scraper_max_pages_per_category", 2)
     result = IGeekScraper().scrape(Browser(), only=["monitor"])
     assert "monitor" not in result.completed_categories
+
+
+def test_oriental_sold_out_card_has_a_disabled_button_instead_of_a_label():
+    card = """<article class="card"><h3 class="card-name"><a href="/{sku}" title="Card {sku}">Card</a></h3>
+      <div class="card-foot"><div class="card-price"><span class="price"><small>JOD</small>549</span>
+      {label}</div>{button}</div></article>"""
+    html = card.format(sku=1, label='<span class="stock">In stock</span>',
+                       button='<button type="button" class="btn-add" data-add="1"><span>Add</span></button>')
+    html += card.format(sku=2, label='<span class="card-meta"></span>',
+                        button='<button type="button" class="btn-add off" disabled><span>Out of stock</span></button>')
+    items, _ = oriental.parse_category_page(html, "gpu", "https://os-jo.com")
+    assert [(i.in_stock, i.price) for i in items] == [(True, 549), (False, 549)]

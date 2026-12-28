@@ -16,6 +16,9 @@ Card markup (simplified):
         <span class="stock">In stock</span>
       </div>
     </article>
+
+A sold-out card has no "stock" label; instead its cart button is disabled:
+    <button class="btn-add off" disabled><span>Out of stock</span></button>
 """
 from __future__ import annotations
 
@@ -62,7 +65,9 @@ def parse_category_page(html: str, category: str, base_url: str) -> tuple[list[S
 
         stock_el = card.select_one(".stock")
         stock_text = clean_text(stock_el.get_text()).lower() if stock_el else ""
-        if not stock_text:
+        if card.select_one("button.btn-add[disabled]") is not None:
+            in_stock = False
+        elif not stock_text:
             in_stock = None
         else:
             in_stock = not any(word in stock_text for word in OUT_OF_STOCK_WORDS)
