@@ -38,10 +38,10 @@ with an AI assistant, and lets them sell their own used parts.
 
 ## Design
 
-The colours come from the hardware: circuit-board green, and edge-connector gold for the cheapest price and
-the main action. Text is IBM Plex, which has matching Latin and Arabic designs (self-hosted), with the
+Colours are the "Cyber Blue" palette: #2563EB (buttons), #38BDF8 (highlights), #1E293B and #0B1120 (dark
+surfaces) and #F8FAFC (light background). Text is IBM Plex, which has matching Latin and Arabic designs (self-hosted), with the
 condensed cut for headings and prices. The one signature element is the store comparison
-(`StoreComparison.jsx`): one line per store, lengths from zero, the cheapest ending on a gold contact.
+(`StoreComparison.jsx`): one line per store, lengths from zero, the cheapest ending on a blue contact.
 The redesign followed Anthropic's `frontend-design` skill (`.claude/skills/`).
 
 All colours, fonts and shared button/card styles are in `frontend/src/index.css`, in light and dark.

@@ -20,7 +20,7 @@ const NAV = [
 function Logo({ className = "" }) {
   return (
     <Link to="/" className={`flex shrink-0 items-center gap-2 ${className}`}>
-      <span className="rounded-lg bg-gold-400 p-1.5 text-brand-950">
+      <span className="rounded-lg bg-brand-600 p-1.5 text-white">
         <Radar className="h-5 w-5" aria-hidden="true" />
       </span>
       <span className="font-display text-xl font-bold tracking-tight">Partify</span>
@@ -49,7 +49,7 @@ function SearchBox({ className = "", onDone }) {
         onChange={(e) => setQ(e.target.value)}
         placeholder="Search parts, e.g. RTX 5070"
         aria-label="Search parts"
-        className="min-h-11 w-full rounded-lg border border-transparent bg-white py-2 pl-9 pr-3 text-base text-ink-900 placeholder:text-ink-500 focus:outline-2 focus:outline-gold-400 sm:text-sm"
+        className="min-h-11 w-full rounded-lg border border-transparent bg-white py-2 pl-9 pr-3 text-base text-ink-900 placeholder:text-ink-500 focus:outline-2 focus:outline-brand-400 sm:text-sm"
       />
     </form>
   );
@@ -89,7 +89,7 @@ function NotificationBell() {
     <Link to="/notifications" className="relative rounded-lg p-2.5 text-brand-100 hover:bg-white/10 hover:text-white" aria-label={`Notifications (${unread} unread)`}>
       <Bell className="h-5 w-5" />
       {unread > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-400 px-1 text-[11px] font-bold text-brand-950">
+        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-[11px] font-bold text-white">
           {unread > 9 ? "9+" : unread}
         </span>
       )}
@@ -238,7 +238,7 @@ function CategoryBar() {
               key={slug}
               to={`/parts/${slug}`}
               aria-current={active ? "page" : undefined}
-              className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-[3px] px-2.5 py-2.5 text-sm font-medium transition-colors xl:gap-1 xl:px-1.5 xl:text-[13px] ${active ? "border-gold-400 text-white" : "border-transparent text-brand-100 hover:border-white/40 hover:text-white"}`}
+              className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-[3px] px-2.5 py-2.5 text-sm font-medium transition-colors xl:gap-1 xl:px-1.5 xl:text-[13px] ${active ? "border-brand-400 text-white" : "border-transparent text-brand-100 hover:border-white/40 hover:text-white"}`}
             >
               <Icon className="h-4 w-4 xl:h-3.5 xl:w-3.5" aria-hidden="true" /> {name}
             </Link>

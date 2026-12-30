@@ -5,8 +5,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---- Design tokens ------------------------------------------------------ */
-/* The look comes from the hardware itself: the green of a circuit board, the gold of its edge
-   connectors (kept for the cheapest price and the main action), and IBM Plex, which has matching
+/* "Cyber Blue" palette (#F8FAFC #38BDF8 #2563EB #1E293B #0B1120), with IBM Plex, which has matching
    Latin and Arabic designs. Change a colour here and the whole site follows. */
 @theme {
   --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
@@ -18,35 +17,31 @@
   --radius-xl: 0.5rem;
   --radius-2xl: 0.625rem;
 
-  /* brand = board green: header, links, buttons, prices */
-  --color-brand-50: #ecf7f2;
-  --color-brand-100: #d2ede1;
-  --color-brand-200: #a8dcc5;
-  --color-brand-300: #74cba6;
-  --color-brand-400: #45b78a;
-  --color-brand-500: #23996f;
-  --color-brand-600: #137a57;
-  --color-brand-700: #0f6347;
-  --color-brand-800: #0d513b;
-  --color-brand-900: #0e4232;
-  --color-brand-950: #08281f;
+  /* brand = blue (sky in the 300-400 steps, for dark backgrounds): links, buttons, prices */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #7dd3fc;
+  --color-brand-400: #38bdf8;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
 
-  --color-gold-300: #f7d36b;
-  --color-gold-400: #eebc3c;
-  --color-gold-500: #d29a17;
-
-  /* ink = neutrals with a little green (text, borders, surfaces) */
-  --color-ink-50: #f4f7f5;
-  --color-ink-100: #ebf0ed;
-  --color-ink-200: #dbe3df;
-  --color-ink-300: #c2cec8;
-  --color-ink-400: #93a39c;
-  --color-ink-500: #586961;
-  --color-ink-600: #44544d;
-  --color-ink-700: #31413a;
-  --color-ink-800: #1d2e27;
-  --color-ink-900: #12211b;
-  --color-ink-950: #091511;
+  /* ink = slate neutrals (text, borders, surfaces) */
+  --color-ink-50: #f8fafc;
+  --color-ink-100: #f1f5f9;
+  --color-ink-200: #e2e8f0;
+  --color-ink-300: #cbd5e1;
+  --color-ink-400: #94a3b8;
+  --color-ink-500: #5b6b82;
+  --color-ink-600: #475569;
+  --color-ink-700: #334155;
+  --color-ink-800: #1e293b;
+  --color-ink-900: #131c31;
+  --color-ink-950: #0b1120;
 
   /* Store identity colours = categorical slots 1-3 of the validated chart palette.
      They are used for the little dots next to store names and for chart lines. */
@@ -82,12 +77,12 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-600 dark:outline-brand-400;
   }
-  /* a gold focus ring on the green header, hero and footer */
+  /* a light focus ring on the dark blue header, hero and footer */
   .on-board :focus-visible {
-    @apply outline-gold-400;
+    @apply outline-brand-300;
   }
   ::selection {
-    @apply bg-gold-300 text-brand-950;
+    @apply bg-brand-200 text-brand-950;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -121,7 +116,7 @@
     @apply bg-brand-600 text-white hover:bg-brand-700;
   }
   .btn-accent {
-    @apply bg-gold-400 text-brand-950 hover:bg-gold-300;
+    @apply bg-brand-600 text-white hover:bg-brand-700;
   }
   .btn-secondary {
     @apply border border-ink-300 bg-white text-ink-800 hover:border-ink-900 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:hover:border-ink-300;

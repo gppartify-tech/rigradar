@@ -116,7 +116,7 @@ function Hero() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                className="min-h-13 w-full rounded-lg bg-white pl-11 pr-3 text-base text-ink-900 placeholder:text-ink-500 focus:outline-2 focus:outline-offset-2 focus:outline-gold-400"
+                className="min-h-13 w-full rounded-lg bg-white pl-11 pr-3 text-base text-ink-900 placeholder:text-ink-500 focus:outline-2 focus:outline-offset-2 focus:outline-brand-400"
                 placeholder="Search a part, e.g. RTX 5070 Ti"
                 aria-label="Search parts"
               />
@@ -125,7 +125,7 @@ function Hero() {
           </form>
           <p className="mt-4 flex max-w-xl flex-wrap gap-x-4 gap-y-2 text-sm text-brand-100">
             {QUICK.map((term) => (
-              <Link key={term} to={`/search?q=${encodeURIComponent(term)}`} className="underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-gold-400">
+              <Link key={term} to={`/search?q=${encodeURIComponent(term)}`} className="underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-brand-400">
                 {term}
               </Link>
             ))}
@@ -207,7 +207,7 @@ function Deals({ deals }) {
                   <span className="sr-only">was </span><s>{formatPrice(deal.reference_price)}</s>
                 </span>
               </span>
-              <span className="tabular w-14 shrink-0 rounded-md bg-gold-400 py-1 text-center font-display text-sm font-bold text-brand-950">
+              <span className="tabular w-14 shrink-0 rounded-md bg-brand-600 py-1 text-center font-display text-sm font-bold text-white">
                 −{Math.round(deal.drop_pct)}%
               </span>
             </Link>
