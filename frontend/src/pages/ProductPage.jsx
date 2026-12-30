@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 import { ChevronRight, ExternalLink, History, ShoppingBag, Store as StoreIcon, Wrench } from "lucide-react";
 import PriceHistoryChart from "../components/PriceHistoryChart";
 import { ProductCard } from "../components/ProductCard";
+import StoreComparison from "../components/StoreComparison";
 import WishlistButton from "../components/WishlistButton";
 import { ErrorBox, PageLoader, ProductImage, StockBadge, StoreBadge } from "../components/ui";
 import { useBuild } from "../lib/build";
@@ -19,7 +20,7 @@ function OffersTable({ product }) {
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-ink-50 dark:bg-ink-800/50 text-left text-xs uppercase tracking-wide text-ink-500 dark:text-ink-400">
+          <thead className="bg-ink-50 dark:bg-ink-800/50 text-left text-xs text-ink-500 dark:text-ink-400">
             <tr>
               <th className="px-4 py-2.5 sm:px-5">Store</th>
               <th className="hidden px-3 py-2.5 sm:table-cell">Availability</th>
@@ -124,6 +125,7 @@ export default function ProductPage() {
               <span className="price text-5xl tracking-tight">{formatPrice(product.best_price)}</span>
               {product.best_store && <StoreBadge store={product.best_store} />}
             </div>
+            <StoreComparison offers={product.offers} className="mt-4" />
             <div className="mt-5 flex flex-wrap gap-2">
               {product.offers[0]?.url && (
                 <a href={product.offers[0].url} target="_blank" rel="noreferrer noopener" className="btn btn-accent">
@@ -137,7 +139,7 @@ export default function ProductPage() {
                 </button>
               )}
             </div>
-            {inBuild && <Link to="/builder" className="link mt-3 inline-block text-sm">Open the PC builder →</Link>}
+            {inBuild && <Link to="/builder" className="link mt-3 inline-block text-sm">Open the PC builder</Link>}
           </div>
 
           {product.marketplace_count > 0 && (

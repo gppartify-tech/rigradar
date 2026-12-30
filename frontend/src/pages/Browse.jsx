@@ -183,7 +183,6 @@ export default function Browse() {
   return (
     <div className="container-page py-8">
       <PageHeader
-        eyebrow={meta ? "Price comparison" : "Search"}
         title={title}
         actions={
           <>
@@ -205,7 +204,7 @@ export default function Browse() {
         }
       >
         {data ? `${data.total.toLocaleString()} products${searching ? " from the stores" : ""}` : " "}
-        {meta && " · best price across iGeek, CompuJordan and Oriental Store"}
+        {meta && ", best price across iGeek, CompuJordan and Oriental Store"}
       </PageHeader>
 
       {activeFilters > 0 && (

@@ -7,9 +7,9 @@ import { Spinner } from "./ui";
 
 // Chart chrome from the validated palette (light mode).
 const INK_LIGHT = { muted: "#898781", grid: "#e1e0d9", axis: "#c3c2b7", surface: "#ffffff" };
-const INK_DARK = { muted: "#94a3b8", grid: "#1e293b", axis: "#334155", surface: "#131c31" };
+const INK_DARK = { muted: "#93a39c", grid: "#1d2e27", axis: "#31413a", surface: "#12211b" };
 // Each store's identity colour has a lighter/darker step for the dark card (same hues, validated
-// with the palette validator: all pairs distinguishable, >= 3:1 contrast on #131c31).
+// with the palette validator: all pairs distinguishable, >= 3:1 contrast on #12211b).
 const DARK_LINE = { "#2a78d6": "#3987e5", "#eb6834": "#d95926", "#1baf7a": "#199e70" };
 const lineColor = (store, isDark) => {
   const base = storeDot(store);
@@ -200,7 +200,7 @@ export default function PriceHistoryChart({ productId }) {
         {data && series.length > 0 && view === "table" && (
           <div className="max-h-72 overflow-y-auto rounded-xl border border-ink-200 dark:border-ink-800">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-ink-50 dark:bg-ink-800/50 text-left text-xs uppercase tracking-wide text-ink-500 dark:text-ink-400">
+              <thead className="sticky top-0 bg-ink-50 dark:bg-ink-800/50 text-left text-xs text-ink-500 dark:text-ink-400">
                 <tr>
                   <th className="px-3 py-2">Date</th>
                   <th className="px-3 py-2">Store</th>

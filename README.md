@@ -38,11 +38,11 @@ with an AI assistant, and lets them sell their own used parts.
 
 ## Design
 
-The interface follows a flat "marketplace" layout: search first, visible filters, and the price as the
-largest thing on every card. Colours are the "Cyber Blue" palette: #2563EB (buttons), #38BDF8 (highlights), #1E293B and #0B1120
-(dark surfaces) and #F8FAFC (light background), with Space Grotesk headings and DM Sans text (self-hosted, with an Arabic fallback).
-The direction, font pairing and accessibility checklist came from the
-[UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) design guide.
+The colours come from the hardware: circuit-board green, and edge-connector gold for the cheapest price and
+the main action. Text is IBM Plex, which has matching Latin and Arabic designs (self-hosted), with the
+condensed cut for headings and prices. The one signature element is the store comparison
+(`StoreComparison.jsx`): one line per store, lengths from zero, the cheapest ending on a gold contact.
+The redesign followed Anthropic's `frontend-design` skill (`.claude/skills/`).
 
 All colours, fonts and shared button/card styles are in `frontend/src/index.css`, in light and dark.
 

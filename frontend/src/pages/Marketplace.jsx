@@ -23,7 +23,6 @@ export default function Marketplace() {
     <div className="container-page py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Buy and sell</p>
           <h1 className="page-title">Marketplace</h1>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Used and new parts sold by Partify members across Jordan.</p>
         </div>

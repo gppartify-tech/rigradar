@@ -20,11 +20,11 @@ const NAV = [
 function Logo({ className = "" }) {
   return (
     <Link to="/" className={`flex shrink-0 items-center gap-2 ${className}`}>
-      <span className="rounded-lg bg-brand-600 p-1.5 text-white">
+      <span className="rounded-lg bg-gold-400 p-1.5 text-brand-950">
         <Radar className="h-5 w-5" aria-hidden="true" />
       </span>
       <span className="font-display text-xl font-bold tracking-tight">Partify</span>
-      <span className="hidden rounded bg-brand-600 px-1 py-0.5 text-[10px] font-bold text-white sm:inline">JO</span>
+      <span className="hidden rounded border border-white/40 px-1 text-[11px] font-semibold sm:inline">JO</span>
     </Link>
   );
 }
@@ -43,13 +43,13 @@ function SearchBox({ className = "", onDone }) {
       }}
       role="search"
     >
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500 dark:text-ink-400" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500" />
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Search parts, e.g. RTX 5070"
         aria-label="Search parts"
-        className="min-h-11 w-full rounded-lg border border-ink-200 bg-ink-100 py-2 pl-9 pr-3 text-base text-ink-900 placeholder:text-ink-500 focus:border-brand-600 focus:bg-white focus:outline-2 focus:outline-brand-600/30 sm:text-sm dark:border-ink-700 dark:bg-ink-800 dark:text-ink-50 dark:placeholder:text-ink-400 dark:focus:bg-ink-950"
+        className="min-h-11 w-full rounded-lg border border-transparent bg-white py-2 pl-9 pr-3 text-base text-ink-900 placeholder:text-ink-500 focus:outline-2 focus:outline-gold-400 sm:text-sm"
       />
     </form>
   );
@@ -60,7 +60,7 @@ function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      className="rounded-lg p-2.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white"
+      className="rounded-lg p-2.5 text-brand-100 hover:bg-white/10 hover:text-white"
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Light mode" : "Dark mode"}
     >
@@ -86,10 +86,10 @@ function NotificationBell() {
     };
   }, [location.pathname]);
   return (
-    <Link to="/notifications" className="relative rounded-lg p-2.5 text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white" aria-label={`Notifications (${unread} unread)`}>
+    <Link to="/notifications" className="relative rounded-lg p-2.5 text-brand-100 hover:bg-white/10 hover:text-white" aria-label={`Notifications (${unread} unread)`}>
       <Bell className="h-5 w-5" />
       {unread > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-[11px] font-bold text-white">
+        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gold-400 px-1 text-[11px] font-bold text-brand-950">
           {unread > 9 ? "9+" : unread}
         </span>
       )}
@@ -119,9 +119,9 @@ function UserMenu() {
   ];
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} className="flex min-h-11 items-center gap-2 rounded-lg p-1 pr-2 hover:bg-ink-100 dark:hover:bg-ink-800" aria-expanded={open}>
+      <button onClick={() => setOpen((o) => !o)} className="flex min-h-11 items-center gap-2 rounded-lg p-1 pr-2 hover:bg-white/10" aria-expanded={open}>
         <Avatar user={user} size="h-8 w-8" />
-        <ChevronDown className="h-4 w-4 text-ink-500 dark:text-ink-400" />
+        <ChevronDown className="h-4 w-4 text-brand-200" />
       </button>
       {open && (
         <div className="absolute right-0 z-40 mt-2 w-60 overflow-hidden rounded-2xl border border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 py-1 text-ink-700 dark:text-ink-200 shadow-xl">
@@ -161,7 +161,7 @@ function Navbar() {
   const mobileNav = [{ to: "/parts/gpu", label: "Browse parts" }, ...NAV, { to: "/marketplace/new", label: "Sell an item" }];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-ink-200 bg-white dark:border-ink-800 dark:bg-ink-900">
+    <header className="on-board sticky top-0 z-30 bg-brand-900 text-white dark:bg-brand-950">
       <div className="container-page flex h-16 items-center gap-3 lg:gap-5">
         <Logo />
         <SearchBox className="hidden max-w-md flex-1 md:block" />
@@ -170,7 +170,7 @@ function Navbar() {
             <NavLink
               key={item.to}
               to={item.to}
-              className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-semibold transition-colors ${active(item) ? "bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-300" : "text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white"}`}
+              className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-semibold transition-colors ${active(item) ? "bg-white/15 text-white" : "text-brand-100 hover:bg-white/10 hover:text-white"}`}
             >
               {item.label}
             </NavLink>
@@ -185,7 +185,7 @@ function Navbar() {
             </>
           ) : (
             <div className="hidden items-center gap-1 sm:flex">
-              <Link to="/login" className="btn btn-ghost">Log in</Link>
+              <Link to="/login" className="btn text-brand-100 hover:bg-white/10 hover:text-white">Log in</Link>
               <Link to="/register" className="btn btn-primary xl:hidden">Sign up</Link>
             </div>
           )}
@@ -193,7 +193,7 @@ function Navbar() {
             <Tag className="h-4 w-4" aria-hidden="true" /> Sell an item
           </Link>
           <button
-            className="rounded-lg p-2.5 text-ink-700 hover:bg-ink-100 lg:hidden dark:text-ink-200 dark:hover:bg-ink-800"
+            className="rounded-lg p-2.5 text-white hover:bg-white/10 lg:hidden"
             onClick={() => setMobileOpen((o) => !o)}
             aria-label="Menu"
             aria-expanded={mobileOpen}
@@ -203,11 +203,11 @@ function Navbar() {
         </div>
       </div>
       {mobileOpen && (
-        <div className="border-t border-ink-200 lg:hidden dark:border-ink-800">
+        <div className="border-t border-white/15 lg:hidden">
           <div className="container-page space-y-1 py-3">
             <SearchBox className="mb-2 md:hidden" onDone={() => setMobileOpen(false)} />
             {mobileNav.map((item) => (
-              <Link key={item.label} to={item.to} className="block rounded-lg px-3 py-3 text-sm font-semibold text-ink-800 hover:bg-ink-100 dark:text-ink-100 dark:hover:bg-ink-800">
+              <Link key={item.label} to={item.to} className="block rounded-lg px-3 py-3 text-sm font-semibold text-white hover:bg-white/10">
                 {item.label}
               </Link>
             ))}
@@ -227,10 +227,10 @@ function Navbar() {
 function CategoryBar() {
   const location = useLocation();
   return (
-    <nav className="border-b border-ink-200 bg-white dark:border-ink-800 dark:bg-ink-900" aria-label="Categories">
+    <nav className="on-board border-t border-white/15 bg-brand-900 dark:bg-brand-950" aria-label="Categories">
       <div className="container-page flex gap-1 overflow-x-auto xl:gap-0 xl:overflow-visible">
         {[...PART_CATEGORIES, null, ...ACCESSORY_CATEGORIES].map((category) => {
-          if (!category) return <span key="divider" className="mx-1 my-2.5 w-px shrink-0 self-stretch bg-ink-200 dark:bg-ink-700" />;
+          if (!category) return <span key="divider" className="mx-1 my-2.5 w-px shrink-0 self-stretch bg-white/20" />;
           const { slug, name, icon: Icon } = category;
           const active = location.pathname === `/parts/${slug}`;
           return (
@@ -238,7 +238,7 @@ function CategoryBar() {
               key={slug}
               to={`/parts/${slug}`}
               aria-current={active ? "page" : undefined}
-              className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-[3px] px-2.5 py-2.5 text-sm font-medium transition-colors xl:gap-1 xl:px-1.5 xl:text-[13px] ${active ? "border-brand-600 dark:border-brand-400 text-ink-900 dark:text-white" : "border-transparent text-ink-600 hover:border-ink-300 hover:text-ink-900 dark:text-ink-300 dark:hover:border-ink-600 dark:hover:text-white"}`}
+              className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-[3px] px-2.5 py-2.5 text-sm font-medium transition-colors xl:gap-1 xl:px-1.5 xl:text-[13px] ${active ? "border-gold-400 text-white" : "border-transparent text-brand-100 hover:border-white/40 hover:text-white"}`}
             >
               <Icon className="h-4 w-4 xl:h-3.5 xl:w-3.5" aria-hidden="true" /> {name}
             </Link>
@@ -252,7 +252,7 @@ function CategoryBar() {
 function FooterColumn({ title, children }) {
   return (
     <div>
-      <h3 className="text-sm font-bold uppercase tracking-widest text-brand-300">{title}</h3>
+      <h3 className="text-base font-bold text-white">{title}</h3>
       <ul className="mt-4 space-y-2 text-sm text-brand-50">{children}</ul>
     </div>
   );
@@ -265,7 +265,7 @@ function Footer() {
     ["/marketplace/new", "Sell an item"], ["/wishlist", "Price alerts"],
   ];
   return (
-    <footer className="mt-20 bg-brand-950 text-white dark:border-t dark:border-ink-800">
+    <footer className="on-board mt-20 bg-brand-950 text-white dark:border-t dark:border-ink-800">
       <div className="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
         <div>
           <Logo className="text-white" />
@@ -289,7 +289,7 @@ function Footer() {
           ))}
         </FooterColumn>
         <div className="text-sm leading-relaxed text-brand-100">
-          <h3 className="text-sm font-bold uppercase tracking-widest text-brand-300">About the data</h3>
+          <h3 className="text-base font-bold text-white">About the data</h3>
           <p className="mt-4">
             Prices come from the stores' public pages, following each store's robots.txt and at a gentle request rate. Always
             confirm the price on the store's website before buying.
@@ -297,7 +297,7 @@ function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-brand-200">
-        Partify · Graduation project · Prices in Jordanian Dinar (JOD)
+        Partify, a graduation project. Prices are in Jordanian dinar (JOD).
       </div>
     </footer>
   );

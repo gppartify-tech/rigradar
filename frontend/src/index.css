@@ -5,38 +5,48 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---- Design tokens ------------------------------------------------------ */
-/* "Cyber Blue" palette (#F8FAFC #38BDF8 #2563EB #1E293B #0B1120) on a flat marketplace layout made
-   with the "UI UX Pro Max" skill, with its Space Grotesk / DM Sans type pairing.
-   Change a colour here and the whole site follows. */
+/* The look comes from the hardware itself: the green of a circuit board, the gold of its edge
+   connectors (kept for the cheapest price and the main action), and IBM Plex, which has matching
+   Latin and Arabic designs. Change a colour here and the whole site follows. */
 @theme {
-  --font-sans: "DM Sans Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
 
-  /* brand = blue (sky in the 300-400 steps, for dark backgrounds): links, buttons, prices */
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-200: #bfdbfe;
-  --color-brand-300: #7dd3fc;
-  --color-brand-400: #38bdf8;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-800: #1e40af;
-  --color-brand-900: #1e3a8a;
-  --color-brand-950: #172554;
+  /* tighter corners than Tailwind's defaults: parts are square things */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
 
-  /* ink = slate neutrals (text, borders, surfaces) */
-  --color-ink-50: #f8fafc;
-  --color-ink-100: #f1f5f9;
-  --color-ink-200: #e2e8f0;
-  --color-ink-300: #cbd5e1;
-  --color-ink-400: #94a3b8;
-  --color-ink-500: #5b6b82;
-  --color-ink-600: #475569;
-  --color-ink-700: #334155;
-  --color-ink-800: #1e293b;
-  --color-ink-900: #131c31;
-  --color-ink-950: #0b1120;
+  /* brand = board green: header, links, buttons, prices */
+  --color-brand-50: #ecf7f2;
+  --color-brand-100: #d2ede1;
+  --color-brand-200: #a8dcc5;
+  --color-brand-300: #74cba6;
+  --color-brand-400: #45b78a;
+  --color-brand-500: #23996f;
+  --color-brand-600: #137a57;
+  --color-brand-700: #0f6347;
+  --color-brand-800: #0d513b;
+  --color-brand-900: #0e4232;
+  --color-brand-950: #08281f;
+
+  --color-gold-300: #f7d36b;
+  --color-gold-400: #eebc3c;
+  --color-gold-500: #d29a17;
+
+  /* ink = neutrals with a little green (text, borders, surfaces) */
+  --color-ink-50: #f4f7f5;
+  --color-ink-100: #ebf0ed;
+  --color-ink-200: #dbe3df;
+  --color-ink-300: #c2cec8;
+  --color-ink-400: #93a39c;
+  --color-ink-500: #586961;
+  --color-ink-600: #44544d;
+  --color-ink-700: #31413a;
+  --color-ink-800: #1d2e27;
+  --color-ink-900: #12211b;
+  --color-ink-950: #091511;
 
   /* Store identity colours = categorical slots 1-3 of the validated chart palette.
      They are used for the little dots next to store names and for chart lines. */
@@ -72,8 +82,12 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-600 dark:outline-brand-400;
   }
+  /* a gold focus ring on the green header, hero and footer */
+  .on-board :focus-visible {
+    @apply outline-gold-400;
+  }
   ::selection {
-    @apply bg-brand-200 text-brand-950;
+    @apply bg-gold-300 text-brand-950;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -87,7 +101,7 @@
 }
 
 /* ---- Small component classes used everywhere ---------------------------- */
-/* Flat style: crisp borders and solid colour, no soft shadows. */
+/* Flat: crisp borders and solid colour, no soft shadows. */
 @layer components {
   .container-page {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
@@ -107,7 +121,7 @@
     @apply bg-brand-600 text-white hover:bg-brand-700;
   }
   .btn-accent {
-    @apply bg-brand-600 text-white hover:bg-brand-700;
+    @apply bg-gold-400 text-brand-950 hover:bg-gold-300;
   }
   .btn-secondary {
     @apply border border-ink-300 bg-white text-ink-800 hover:border-ink-900 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-100 dark:hover:border-ink-300;
@@ -139,9 +153,6 @@
   }
   .page-title {
     @apply text-3xl font-bold tracking-tight text-ink-900 dark:text-ink-50 sm:text-4xl;
-  }
-  .eyebrow {
-    @apply text-xs font-bold uppercase tracking-widest text-brand-700 dark:text-brand-400;
   }
   .price {
     @apply font-bold text-brand-700 dark:text-brand-400;
@@ -177,3 +188,12 @@
 }
 .typing-dot:nth-child(2) { animation-delay: 0.2s; }
 .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* The store comparison draws its traces once, when it appears. */
+@keyframes trace {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.trace {
+  animation: trace 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}

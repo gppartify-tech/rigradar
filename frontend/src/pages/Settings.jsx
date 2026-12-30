@@ -60,7 +60,6 @@ export default function Settings() {
 
   return (
     <div className="container-page max-w-3xl py-8">
-      <p className="eyebrow">Your account</p>
       <h1 className="page-title">Settings</h1>
       <ErrorBox error={error} className="mt-4" />
 
