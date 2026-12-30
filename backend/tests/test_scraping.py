@@ -67,6 +67,16 @@ def test_oriental_parser():
     assert items[0].old_price is not None and items[0].old_price > items[0].price
 
 
+def test_oriental_keeps_product_id_links():
+    """Without a readable address the query IS the address; dropping it broke "Visit store"."""
+    html = (FIXTURES / "oriental_no_slug_cards.html").read_text(encoding="utf-8")
+    items, _ = oriental.parse_category_page(html, "headset", "https://os-jo.com")
+    assert [i.url for i in items] == [
+        "https://os-jo.com/product/product?product_id=10233",
+        "https://os-jo.com/product/product?product_id=10692",
+    ]
+
+
 def test_igeek_parser():
     data = json.loads((FIXTURES / "igeek_collection.json").read_text(encoding="utf-8"))
     items = igeek.parse_products_json(data, "cpu", "https://igeekjo.com")
