@@ -68,7 +68,7 @@ export default function Admin() {
         <h2 className="border-b border-ink-100 dark:border-ink-800 px-5 py-4 font-semibold">Stores</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="bg-ink-50 dark:bg-ink-800/50 text-left text-xs uppercase tracking-wide text-ink-500 dark:text-ink-400">
+            <thead className="bg-ink-50 dark:bg-ink-800/50 text-left text-xs text-ink-500 dark:text-ink-400">
               <tr><th className="px-5 py-2.5">Store</th><th className="px-3 py-2.5 text-right">Active offers</th><th className="px-3 py-2.5 text-right">In stock</th><th className="px-3 py-2.5">Last scraped</th><th className="px-5 py-2.5"></th></tr>
             </thead>
             <tbody className="divide-y divide-ink-100 dark:divide-ink-800">
@@ -90,7 +90,7 @@ export default function Admin() {
         <h2 className="border-b border-ink-100 dark:border-ink-800 px-5 py-4 font-semibold">Recent scrape runs</h2>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-ink-50 dark:bg-ink-800/50 text-left text-xs uppercase tracking-wide text-ink-500 dark:text-ink-400">
+            <thead className="bg-ink-50 dark:bg-ink-800/50 text-left text-xs text-ink-500 dark:text-ink-400">
               <tr>
                 <th className="px-5 py-2.5">Started</th><th className="px-3 py-2.5">Store</th><th className="px-3 py-2.5">Status</th>
                 <th className="px-3 py-2.5 text-right">Pages</th><th className="px-3 py-2.5 text-right">Items</th>

@@ -15,7 +15,7 @@ export default function BuildSummary({ build }) {
     <div className="card overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-ink-100 dark:border-ink-800 bg-ink-50 dark:bg-ink-800/50 px-4 py-3">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">Suggested build</div>
+          <div className="text-xs font-semibold text-ink-500 dark:text-ink-400">Suggested build</div>
           <div className="tabular text-lg font-bold">
             {formatPrice(build.total_price)} <span className="text-sm font-normal text-ink-500 dark:text-ink-400">/ budget {formatPrice(build.budget)}</span>
           </div>

@@ -39,7 +39,6 @@ export default function Wishlist() {
 
   return (
     <div className="container-page py-8">
-      <p className="eyebrow">Your account</p>
       <h1 className="page-title">Wishlist & price alerts</h1>
       <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
         We check every store every few hours. When a part reaches your target price you get a notification here and by e-mail.

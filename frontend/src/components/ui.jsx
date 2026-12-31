@@ -16,12 +16,11 @@ export function PageLoader() {
   );
 }
 
-// Title block at the top of a page: small label, big heading, one line of explanation, actions on the right.
-export function PageHeader({ eyebrow, title, children, actions }) {
+// Title block at the top of a page: big heading, one line of explanation, actions on the right.
+export function PageHeader({ title, children, actions }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
         <h1 className="page-title mt-1">{title}</h1>
         {children && <p className="mt-2 max-w-2xl text-sm text-ink-600 dark:text-ink-300">{children}</p>}
       </div>

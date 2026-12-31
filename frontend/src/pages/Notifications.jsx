@@ -29,7 +29,6 @@ export default function Notifications() {
     <div className="container-page max-w-3xl py-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="eyebrow">Your account</p>
           <h1 className="page-title">Notifications</h1>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">{unread} unread</p>
         </div>

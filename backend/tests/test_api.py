@@ -1,8 +1,12 @@
 """HTTP API tests (auth, catalog, wishlist, notifications, marketplace, builder, chat)."""
 import io
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
 from PIL import Image
+from sqlalchemy import select
 
+from app.models import Offer
 from tests.conftest import register
 
 
@@ -34,6 +38,31 @@ def test_catalog_endpoints(client, catalog):
     assert detail["offers"][0]["store"]["slug"] == "igeek"
     history = client.get(f"/api/products/{pid}/history").json()
     assert history["series"][0]["points"]
+
+
+def test_deals_put_recorded_drops_before_store_claims(client, db, catalog):
+    offers = {o.store_sku: o for o in db.scalars(select(Offer).where(Offer.store_id == 1))}
+    now = datetime.now(UTC)
+
+    def change(sku, was=None, claimed=None, days_ago=1):
+        offer = offers[sku]
+        offer.previous_price = Decimal(was) if was else None
+        offer.old_price = Decimal(claimed) if claimed else None
+        offer.price_changed_at = now - timedelta(days=days_ago)
+
+    change("c1", claimed="500")  # only the store's claim: 70% off
+    change("c2", was="315")  # we saw it drop 5%
+    change("c3", was="150", claimed="400")  # both: ours wins over the bigger claim
+    change("g1", was="600", claimed="520", days_ago=20)  # our drop is too old to count
+    db.commit()
+
+    deals = client.get("/api/deals").json()
+    assert [(d["price"], d["kind"], d["reference_price"]) for d in deals] == [
+        (139, "price_drop", 150),
+        (299, "price_drop", 315),
+        (149, "store_sale", 500),
+        (469, "store_sale", 520),
+    ]
 
 
 def test_wishlist_target_notification_flow(client, catalog):

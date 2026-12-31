@@ -5,12 +5,17 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---- Design tokens ------------------------------------------------------ */
-/* "Cyber Blue" palette (#F8FAFC #38BDF8 #2563EB #1E293B #0B1120) on a flat marketplace layout made
-   with the "UI UX Pro Max" skill, with its Space Grotesk / DM Sans type pairing.
-   Change a colour here and the whole site follows. */
+/* "Cyber Blue" palette (#F8FAFC #38BDF8 #2563EB #1E293B #0B1120), with IBM Plex, which has matching
+   Latin and Arabic designs. Change a colour here and the whole site follows. */
 @theme {
-  --font-sans: "DM Sans Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk Variable", "Noto Sans Arabic Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Variable", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans Condensed", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+
+  /* tighter corners than Tailwind's defaults: parts are square things */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
 
   /* brand = blue (sky in the 300-400 steps, for dark backgrounds): links, buttons, prices */
   --color-brand-50: #eff6ff;
@@ -72,6 +77,10 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-600 dark:outline-brand-400;
   }
+  /* a light focus ring on the dark blue header, hero and footer */
+  .on-board :focus-visible {
+    @apply outline-brand-300;
+  }
   ::selection {
     @apply bg-brand-200 text-brand-950;
   }
@@ -87,7 +96,7 @@
 }
 
 /* ---- Small component classes used everywhere ---------------------------- */
-/* Flat style: crisp borders and solid colour, no soft shadows. */
+/* Flat: crisp borders and solid colour, no soft shadows. */
 @layer components {
   .container-page {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
@@ -140,9 +149,6 @@
   .page-title {
     @apply text-3xl font-bold tracking-tight text-ink-900 dark:text-ink-50 sm:text-4xl;
   }
-  .eyebrow {
-    @apply text-xs font-bold uppercase tracking-widest text-brand-700 dark:text-brand-400;
-  }
   .price {
     @apply font-bold text-brand-700 dark:text-brand-400;
     font-family: var(--font-display);
@@ -177,3 +183,12 @@
 }
 .typing-dot:nth-child(2) { animation-delay: 0.2s; }
 .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* The store comparison draws its traces once, when it appears. */
+@keyframes trace {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.trace {
+  animation: trace 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}

@@ -53,7 +53,7 @@ export default function Profile() {
             <div className="line-clamp-1 font-semibold" dir="auto">{profile.shop.name}</div>
             <div className="text-sm text-ink-500 dark:text-ink-400">{isMe ? "Your shop" : `${profile.display_name}'s shop`}</div>
           </div>
-          <span className="link text-sm">Visit shop →</span>
+          <span className="link text-sm">Visit shop</span>
         </Link>
       ) : isMe && (
         <div className="card mt-4 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">

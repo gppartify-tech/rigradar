@@ -24,7 +24,6 @@ export default function Shops() {
     <div className="container-page py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Community</p>
           <h1 className="page-title">Shops</h1>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Members who sell on Partify. Open a shop to see everything it has for sale.</p>
         </div>

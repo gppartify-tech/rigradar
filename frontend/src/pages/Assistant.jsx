@@ -104,8 +104,8 @@ export default function Assistant() {
           <div>
             <h1 className="text-lg font-bold">PC build assistant</h1>
             <p className="text-xs text-ink-500 dark:text-ink-400">
-              {meta?.chat_ai_enabled ? "Powered by Claude · " : "Offline mode (rule-based) · "}
-              uses live prices from 3 Jordanian stores
+              {meta?.chat_ai_enabled ? "Powered by Claude. " : "Offline mode (rule-based). "}
+              Uses live prices from 3 Jordanian stores
             </p>
           </div>
         </div>

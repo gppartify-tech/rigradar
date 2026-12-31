@@ -102,7 +102,7 @@ export default function ListingPage() {
                 <ShopLogo shop={listing.shop} />
                 <div className="min-w-0 flex-1">
                   <div className="line-clamp-1 text-sm font-semibold" dir="auto">{listing.shop.name}</div>
-                  <div className="link text-xs">See everything in this shop →</div>
+                  <div className="link text-xs">See everything in this shop</div>
                 </div>
               </Link>
             )}

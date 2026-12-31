@@ -1,9 +1,12 @@
 import { lazy, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router";
-import "@fontsource-variable/dm-sans";
-import "@fontsource-variable/noto-sans-arabic";
-import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/ibm-plex-sans";
+import "@fontsource/ibm-plex-sans-condensed/600.css";
+import "@fontsource/ibm-plex-sans-condensed/700.css";
+import "@fontsource/ibm-plex-sans-arabic/400.css";
+import "@fontsource/ibm-plex-sans-arabic/600.css";
+import "@fontsource/ibm-plex-sans-arabic/700.css";
 import "./index.css";
 import Layout from "./components/Layout";
 import { PageLoader } from "./components/ui";
