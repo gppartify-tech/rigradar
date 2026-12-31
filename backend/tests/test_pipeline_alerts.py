@@ -3,7 +3,9 @@ from decimal import Decimal
 
 from sqlalchemy import delete, func, select
 
-from app.models import Notification, Offer, PriceHistory, Product, User, WishlistItem
+from app.models import Notification, Offer, PriceHistory, Product, Store, User, WishlistItem
+from app.scraping import runner
+from app.scraping.base import ScrapeResult
 from app.scraping.rematch import needs_rematch, rematch_all
 from tests.conftest import item, scrape_into
 
@@ -147,3 +149,38 @@ def test_rematch_joins_products_and_moves_the_wishlist(db):
     assert report["removed_products"] == 1
     assert db.get(Product, twin_id) is None
     assert a.product_id == b.product_id == wish.product_id == old.id
+
+
+def test_a_failed_scrape_does_not_count_as_a_price_check(db, monkeypatch):
+    results = []
+
+    class Browser:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    class Scraper:
+        def scrape(self, browser, only=None):
+            return results.pop(0)
+
+    monkeypatch.setattr(runner, "PoliteBrowser", Browser)
+    monkeypatch.setattr(runner, "get_scraper", lambda slug: Scraper())
+
+    def checked_at():
+        db.expire_all()
+        return db.scalar(select(Store.last_scraped_at).where(Store.slug == "igeek"))
+
+    results.append(ScrapeResult(items=[], errors=["no products found"]))
+    assert runner.run_scrape("igeek")["status"] == "failed"
+    assert checked_at() is None
+
+    results.append(ScrapeResult(items=[item("c1", "Intel Core i5-14400F LGA1700", "cpu", 139)], completed_categories={"cpu"}))
+    assert runner.run_scrape("igeek")["status"] == "success"
+    first = checked_at()
+    assert first is not None
+
+    results.append(ScrapeResult(items=[], blocked=True, errors=["403"]))
+    assert runner.run_scrape("igeek")["status"] == "failed"
+    assert checked_at() == first

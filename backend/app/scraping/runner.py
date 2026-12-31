@@ -69,7 +69,8 @@ def run_scrape(
             run.status = "partial" if result.errors else "success"
         run.error_message = "\n".join(result.errors)[:4000] or None
         run.finished_at = datetime.now(UTC)
-        store.last_scraped_at = run.finished_at
+        if run.status != "failed":  # a blocked or empty run checked no prices
+            store.last_scraped_at = run.finished_at
         summary = {
             "store": store_slug,
             "status": run.status,
