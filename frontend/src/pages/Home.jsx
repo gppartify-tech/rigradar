@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Search, Store } from "lucide-react";
+import { isStale } from "../components/StaleNotice";
 import StoreComparison, { inStockOffers } from "../components/StoreComparison";
 import { ProductImage, Spinner } from "../components/ui";
 import { ACCESSORY_CATEGORIES, PART_CATEGORIES, formatPrice, storeDot, timeAgo } from "../lib/format";
@@ -72,7 +73,7 @@ function Comparison() {
         ) : (
           <>
             <Link to={`/product/${product.id}`} className="group flex items-center gap-4">
-              <ProductImage src={product.image_url} category={product.category} className="h-24 w-24 shrink-0 rounded-lg p-1" />
+              <ProductImage src={product.image_url} category={product.category} className="h-16 w-16 shrink-0 rounded-lg p-1 sm:h-24 sm:w-24" />
               <span className="line-clamp-3 font-display text-xl font-bold leading-snug group-hover:underline">{product.name}</span>
             </Link>
             <StoreComparison key={product.id} offers={product.offers} className="mt-5" />
@@ -96,33 +97,40 @@ function Hero() {
   const lastUpdate = (stores || []).map((s) => s.last_scraped_at).filter(Boolean).sort().pop();
   return (
     <section className="on-board bg-brand-900 text-white dark:bg-brand-950">
-      <div className="container-page grid gap-10 pb-14 pt-10 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-        <div>
-          <h1 className="text-5xl font-bold leading-none sm:text-6xl lg:text-7xl">See which store sells your part for less</h1>
-          <p className="mt-5 max-w-xl text-lg text-brand-100">
+      <div className="container-page grid gap-x-10 gap-y-6 pb-10 pt-6 sm:pb-14 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-y-0">
+        <div className="lg:self-end">
+          <h1 className="text-4xl font-bold leading-none sm:text-6xl lg:text-7xl">See which store sells your part for less</h1>
+          <p className="mt-3 max-w-xl text-base text-brand-100 sm:mt-5 sm:text-lg">
             {tracked ? `${tracked.toLocaleString()} PC parts and accessories` : "PC parts and accessories"} from iGeek,
             CompuJordan and Oriental Store, with every price change kept.
           </p>
           <form
-            className="mt-7 flex max-w-xl flex-col gap-2 sm:flex-row"
+            className="mt-5 flex max-w-xl gap-2 sm:mt-7"
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
               if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`);
             }}
           >
-            <div className="relative flex-1">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-500" />
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 className="min-h-13 w-full rounded-lg bg-white pl-11 pr-3 text-base text-ink-900 placeholder:text-ink-500 focus:outline-2 focus:outline-offset-2 focus:outline-brand-400"
-                placeholder="Search a part, e.g. RTX 5070 Ti"
+                placeholder="e.g. RTX 5070 Ti"
                 aria-label="Search parts"
               />
             </div>
-            <button className="btn btn-accent min-h-13 px-7 text-base">Search prices</button>
+            <button className="btn btn-accent min-h-13 px-4 text-base sm:px-7">
+              <span>Search<span className="hidden sm:inline"> prices</span></span>
+            </button>
           </form>
+        </div>
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+          <Comparison />
+        </div>
+        <div className="lg:col-start-1 lg:self-start">
           <p className="mt-4 flex max-w-xl flex-wrap gap-x-4 gap-y-2 text-sm text-brand-100">
             {QUICK.map((term) => (
               <Link key={term} to={`/search?q=${encodeURIComponent(term)}`} className="underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-brand-400">
@@ -130,9 +138,8 @@ function Hero() {
               </Link>
             ))}
           </p>
-          {lastUpdate && <p className="mt-8 text-sm text-brand-200">Prices last checked {timeAgo(lastUpdate)}.</p>}
+          {lastUpdate && !(stores || []).some(isStale) && <p className="mt-8 text-sm text-brand-200">Prices last checked {timeAgo(lastUpdate)}.</p>}
         </div>
-        <Comparison />
       </div>
     </section>
   );

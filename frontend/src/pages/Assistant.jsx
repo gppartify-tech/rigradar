@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bot, RotateCcw, Send, Sparkles, User as UserIcon } from "lucide-react";
 import BuildSummary from "../components/BuildSummary";
 import RichText from "../components/RichText";
+import { isStale } from "../components/StaleNotice";
 import { ProductCard } from "../components/ProductCard";
 import { api } from "../lib/api";
 import { useApi } from "../lib/useApi";
@@ -60,6 +61,7 @@ export default function Assistant() {
   const bottom = useRef(null);
   const latest = useRef(null);
   const { data: meta } = useApi("/meta");
+  const { data: stores } = useApi("/stores");
 
   useEffect(() => {
     try {
@@ -105,7 +107,13 @@ export default function Assistant() {
             <h1 className="text-lg font-bold">PC build assistant</h1>
             <p className="text-xs text-ink-500 dark:text-ink-400">
               {meta?.chat_ai_enabled ? "Powered by Claude. " : "Offline mode (rule-based). "}
-              Uses live prices from 3 Jordanian stores
+              {stores?.some(isStale) ? (
+                <span className="font-semibold text-amber-700 dark:text-amber-300">
+                  Store prices may be out of date. Confirm before buying.
+                </span>
+              ) : (
+                "Uses live prices from 3 Jordanian stores"
+              )}
             </p>
           </div>
         </div>

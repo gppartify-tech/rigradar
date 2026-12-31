@@ -8,6 +8,7 @@ import { useAuth } from "../lib/auth";
 import { ACCESSORY_CATEGORIES, PART_CATEGORIES, storeDot, timeAgo } from "../lib/format";
 import { useTheme } from "../lib/theme";
 import { useApi } from "../lib/useApi";
+import StaleNotice from "./StaleNotice";
 import { Avatar, PageLoader } from "./ui";
 
 const NAV = [
@@ -258,8 +259,7 @@ function FooterColumn({ title, children }) {
   );
 }
 
-function Footer() {
-  const { data: stores } = useApi("/stores");
+function Footer({ stores }) {
   const links = [
     ["/builder", "PC Builder"], ["/assistant", "AI Assistant"], ["/marketplace", "Marketplace"], ["/shops", "Shops"],
     ["/marketplace/new", "Sell an item"], ["/wishlist", "Price alerts"],
@@ -309,6 +309,7 @@ export default function Layout() {
     window.scrollTo(0, 0);
   }, [location.pathname]);
   const hideCategories = location.pathname.startsWith("/assistant");
+  const { data: stores } = useApi("/stores");
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#content" className="btn btn-primary sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:px-4 focus:py-2">
@@ -316,12 +317,13 @@ export default function Layout() {
       </a>
       <Navbar />
       {!hideCategories && <CategoryBar />}
+      {!hideCategories && <StaleNotice stores={stores} />}
       <main id="content" tabIndex={-1} className="flex-1 focus:outline-none">
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>
       </main>
-      {!hideCategories && <Footer />}
+      {!hideCategories && <Footer stores={stores} />}
     </div>
   );
 }
