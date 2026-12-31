@@ -44,7 +44,12 @@ function OffersTable({ product }) {
                   </td>
                   <td className="tabular whitespace-nowrap px-3 py-3 text-right">
                     <div className={offer.in_stock && offer.is_active ? "price text-lg" : "tabular text-base font-semibold text-ink-500 dark:text-ink-400"}>{formatPrice(offer.price)}</div>
-                    {offer.old_price && <div className="text-xs text-ink-500 dark:text-ink-400 line-through">{formatPrice(offer.old_price)}</div>}
+                    {offer.old_price > offer.price && (
+                      // the store's own claim, not a price we recorded; two short lines on phones
+                      <div className="text-xs text-ink-500 dark:text-ink-400">
+                        <span className="block sm:inline">Store says</span> was {formatPrice(offer.old_price)}
+                      </div>
+                    )}
                     {isBest && <div className="text-xs font-semibold text-brand-700 dark:text-brand-300">Best price</div>}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right sm:px-5">
