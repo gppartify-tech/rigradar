@@ -55,7 +55,7 @@ GPUS: dict[str, tuple[int, int, float, str]] = {
     # AMD Radeon RX 9000 (2025)
     "rx 9070 xt": (16, 304, 55, "amd"),
     "rx 9070": (16, 220, 49, "amd"),
-    "rx 9060 xt": (16, 160, 31, "amd"),
+    "rx 9060 xt": (16, 160, 32, "amd"),
     "rx 9060": (8, 132, 26, "amd"),
     # AMD Radeon RX 7000 / 6000
     "rx 7900 xtx": (24, 355, 59, "amd"),

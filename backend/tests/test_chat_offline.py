@@ -258,3 +258,33 @@ def test_wrong_memory_type_in_a_store_title(db):
     """A store wrote DDR4 for an AM5 board; pairing it with DDR4 RAM would give a PC that can't start."""
     scrape_into(db, "igeek", [item("m1", "GIGABYTE B840M D3HP WIFI6E DDR4 AM5", "motherboard", 90)])
     assert db.query(Product).one().specs["memory_type"] == "DDR5"
+
+
+# a recorded conversation: the follow-ups after a comparison were answered as if they were about the PC
+@pytest.mark.parametrize("question", [
+    "ايش فرق السعر بين الاثنين", "اي من الاثنين ارخص", "اي من الاثنين ارخص rx9060xt ولا rtx 5060ti?",
+    "which one is cheaper?", "what's the price difference?",
+])
+def test_price_of_the_two_compared_cards(shop_db, question):
+    out = talk(shop_db, "gaming pc 700 jod", "ايش افضل rx9060xt ولا rtx 5060ti؟", question)
+    assert out.build is None
+    head = out.reply.split("\n")[0]
+    assert "50" in head and head.index("RX 9060 XT") < head.index("RTX 5060 Ti")  # 330 against 380
+    assert sorted(float(p.best_price) for p in out.products) == [330, 380]
+
+
+def test_follow_ups_after_a_comparison(shop_db):
+    compare = "rtx 5060 ti vs rx 9060 xt"
+    assert "faster" in talk(shop_db, compare, "which one should I get?").reply
+    # a change to the PC, and a new search, are not about the pair
+    assert talk(shop_db, "gaming pc 1000 jod", compare, "make it cheaper").build is not None
+    assert "GT 710" in talk(shop_db, compare, "cheapest graphics card").reply
+
+
+def test_memory_size_is_the_one_on_sale(shop_db):
+    scrape_into(shop_db, "compujordan", [item("g8", "MSI GeForce RTX 5060 8GB Ventus GDDR7", "gpu", 250),
+                                          item("t8", "ASUS Dual GeForce RTX 5060 Ti 8GB GDDR7", "gpu", 345)])
+    priced = talk(shop_db, "rtx 5060 ti vs rtx 5060", "which is cheaper?").reply
+    assert "RTX 5060 Ti 8GB" in priced and "RTX 5060 Ti 16GB" in priced
+    assert "8 or 16 GB" in talk(shop_db, "rtx 5060 ti vs rtx 5060").reply
+

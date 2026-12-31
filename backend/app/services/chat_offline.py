@@ -77,6 +77,9 @@ NOT_SOLD = (r"\b(laptops?|notebooks?|macbooks?|phones?|iphones?|smartphones?|tab
 UPGRADE = r"upgrad|ترقيه|ارقي|اطور|طور جهازي|تطوير"
 WISH = r"\brgb\b|\bquiet|\bsilent|\bwhite\b|\bblack\b|\bpink\b|\bsmall|\bcompact|\bmini\b|\bitx\b|\bpretty|\baesthetic|ابيض|اسود|زهري|هادي|صغير"
 WATTS = r"\bwatts?\b|\d{3,4} ?w\b|\bwattage\b|واط"
+# A question about money for the two things we just compared ("which one is cheaper?", "فرق السعر").
+PAIR_PRICE = r"cheap|\bprices?\b|\bcosts?\b|how much|\bafford|ارخص|رخيص|اوفر|سعر|قديش|بكم"
+BOTH = r"\bboth\b|\btwo\b|\bthem\b|\beach\b|\bwhich\b|اثنين|تنين|بينهم|بينهما|ايهم|واحد"
 RESET = r"start over|new (?:build|chat|one)|forget (?:it|that)|من جديد|ابدا من جديد"
 
 USE_LABEL = {"gaming": "gaming", "streaming": "gaming and streaming", "creator": "video editing and design",
@@ -110,6 +113,7 @@ class Context:
     money: Money = field(default_factory=Money)
     mode: str = ""  # cheapest | best | ""
     models: list[Model] = field(default_factory=list)
+    pair: list[Model] = field(default_factory=list)  # what we just compared, so "which is cheaper?" knows
     shown: list[int] = field(default_factory=list)  # product ids in our last reply
 
 
@@ -117,6 +121,40 @@ class Context:
 def understand(ctx: Context, m: Message) -> str:
     """Updates the context with one user message and returns the intent."""
     ctx.change = ""
+    named = _same_kind(m.models)
+    pair = named if len(named) >= 2 else ctx.pair
+    if pair and _asks_pair_price(m, pair):
+        ctx.pair = pair
+        return "pair_price"
+    # "which one should I get?" right after a comparison is still about those two
+    if ctx.pair and not m.specific and m.has(PICK + "|" + BEST + "|" + BETTER + "|اثنين|تنين"):
+        return "compare"
+    intent = _understand(ctx, m)
+    if intent == "compare":
+        ctx.pair = named
+    elif intent not in ("ack", "thanks"):
+        ctx.pair = []
+    return intent
+
+
+def _same_kind(models: list[Model]) -> list[Model]:
+    """The graphics cards in a message if it names two or more, otherwise the processors."""
+    gpus = [x for x in models if x.kind == "gpu"]
+    return (gpus if len(gpus) >= 2 else [x for x in models if x.kind == "cpu"])[:3]
+
+
+def _asks_pair_price(m: Message, pair: list[Model]) -> bool:
+    if not m.has(PAIR_PRICE) or m.money or m.wants_pc or m.owned:
+        return False
+    if m.has(r"for the money|value|مقابل|\bmake\b|خلي|نزل"):  # "best for the money", "make it cheaper"
+        return False
+    if any(x not in pair for x in m.models):
+        return False
+    # "cheapest graphics card" is a new search; "which card is cheaper" is about the two
+    return not m.categories or m.has(BOTH)
+
+
+def _understand(ctx: Context, m: Message) -> str:
     t = m.text
     gpus = [x for x in m.models if x.kind == "gpu"]
     cpus = [x for x in m.models if x.kind == "cpu"]
@@ -845,7 +883,7 @@ class Assistant:
         return self.distinct(ranked, 3)
 
     def verdict(self, x: Model) -> str:
-        vram = GPUS[x.key][0] if x.key in GPUS else None
+        vram = self.either(self.sizes(x))
         level = next((r for r in ("4k", "1440p", "1080p") if x.score >= SCORE_FOR[r]), None)
         memory = self.say(f", {vram} GB of memory", f"، وذاكرته {vram}GB") if vram else ""
         if level is None:
@@ -874,9 +912,10 @@ class Assistant:
             else:
                 lines.append(f"**{x.label}:** {self.verdict(x)}")
             if self.m.use_case in ("creator", "workstation"):
-                vram = GPUS[x.key][0]
-                lines.append(self.say(f"For editing, 3D or AI its {vram} GB of memory is {'comfortable' if vram >= 12 else 'on the low side'}.",
-                                      f"للمونتاج والـ3D والذكاء الاصطناعي ذاكرته {vram}GB {'مريحة' if vram >= 12 else 'قليلة نوعاً ما'}."))
+                sizes = self.sizes(x)
+                vram, roomy = self.either(sizes), min(sizes) >= 12
+                lines.append(self.say(f"For editing, 3D or AI its {vram} GB of memory is {'comfortable' if roomy else 'on the low side'}.",
+                                      f"للمونتاج والـ3D والذكاء الاصطناعي ذاكرته {vram}GB {'مريحة' if roomy else 'قليلة نوعاً ما'}."))
         elif x.kind == "cpu" and x.score:
             cores = CPUS[x.key][0]
             level = ("top-tier", "من الفئة العليا") if x.score >= 85 else (("strong", "قوي") if x.score >= 65 else (("decent", "جيد") if x.score >= 45 else ("entry-level", "مبتدئ")))
@@ -896,9 +935,8 @@ class Assistant:
 
     # ------------------------------------------------------------ comparisons
     def answer_compare(self) -> str:
-        kinds = Counter(x.kind for x in self.m.models)
-        kind = "gpu" if kinds["gpu"] >= 2 else "cpu"
-        models = [x for x in self.m.models if x.kind == kind][:3]
+        models = self.ctx.pair
+        kind = models[0].kind
         unknown = [x.label for x in models if x.score is None]
         known = [x for x in models if x.score is not None]
         if len(known) < 2:
@@ -909,7 +947,8 @@ class Assistant:
             offer = next((p for p in pool if self.matches(p, "model", [x])), None)
             offers[x] = offer
             if kind == "gpu":
-                facts = self.say(f"{GPUS[x.key][0]} GB, about {x.watts} W", f"{GPUS[x.key][0]}GB، حوالي {x.watts} واط")
+                memory = self.either(self.sizes(x))
+                facts = self.say(f"{memory} GB, about {x.watts} W", f"{memory}GB، حوالي {x.watts} واط")
             else:
                 cores, threads = CPUS[x.key][:2]
                 facts = self.say(f"{cores} cores / {threads} threads, socket {x.socket}", f"{cores} أنوية / {threads} مسار، سوكيت {x.socket}")
@@ -939,6 +978,61 @@ class Assistant:
         if unknown:
             out.append(self.say(f"I have no performance data for: {', '.join(unknown)}.", f"لا تتوفر لدي بيانات أداء لـ: {', '.join(unknown)}."))
         return "\n".join(line for line in out if line)
+
+    def sizes(self, x: Model) -> list[int]:
+        """Memory sizes of a graphics card as sold: in stock first, else any listing, else the reference one."""
+        same = [p for p in self.load("gpu", in_stock=False) if self.matches(p, "model", [x])]
+        sold = [p for p in same if p.in_stock] or same
+        found = sorted({int(p.specs["vram_gb"]) for p in sold if (p.specs or {}).get("vram_gb")})
+        return found or ([GPUS[x.key][0]] if x.key in GPUS else [])
+
+    def either(self, sizes: list[int]) -> str:
+        return self.say(" or ", " أو ").join(map(str, sizes))
+
+    def answer_pair_price(self) -> str:
+        pair = self.ctx.pair
+        pool = self.load(pair[0].kind, in_stock=False)  # cheapest first
+        lines, stocked, listed = [], {}, {}
+        for x in pair:
+            same = [p for p in pool if self.matches(p, "model", [x])]
+            sold = [p for p in same if p.in_stock]
+            if sold:
+                stocked[x] = float(sold[0].best_price)
+                by_size = {}
+                for p in sold:  # an 8 GB and a 16 GB card are not the same purchase
+                    by_size.setdefault((p.specs or {}).get("vram_gb") if x.kind == "gpu" else None, p)
+                for size, p in by_size.items():
+                    label = f"{x.label} {int(size)}GB" if size else x.label
+                    store = p.best_store.name if p.best_store else ""
+                    self.state.remember([p])
+                    lines.append(self.say(f"- **{label}**: from [[product:{p.id}]] at {store}", f"- **{label}**: يبدأ من [[product:{p.id}]] في {store}"))
+            elif same:
+                listed[x] = float(same[0].best_price)
+                self.state.remember([same[0]])
+                lines.append(self.say(f"- **{x.label}**: out of stock, last listed at [[product:{same[0].id}]]",
+                                      f"- **{x.label}**: غير متوفر، آخر سعر معروض [[product:{same[0].id}]]"))
+            else:
+                lines.append(self.say(f"- **{x.label}**: none of the three stores lists it", f"- **{x.label}**: غير معروض في المتاجر الثلاثة"))
+
+        if len(stocked) >= 2:
+            low, high = sorted(stocked, key=stocked.get)[:2]
+            diff = round(stocked[high] - stocked[low], 2)
+            head = (self.say(f"The {low.label} is cheaper: {self.money(diff)} less than the {high.label}.",
+                             f"{low.label} أرخص بـ{self.money(diff)} من {high.label}.") if diff else
+                    self.say(f"The {low.label} and the {high.label} start at the same price.", f"{low.label} و{high.label} بنفس السعر."))
+        elif stocked:
+            have = next(iter(stocked))
+            head = self.say(f"Only the {have.label} can be bought right now, from {self.money(stocked[have])}.",
+                            f"المتوفر حالياً هو {have.label} فقط، ويبدأ من {self.money(stocked[have])}.")
+            for x, price in listed.items():
+                diff = round(abs(stocked[have] - price), 2)
+                word = self.say("less" if price < stocked[have] else "more", "أقل" if price < stocked[have] else "أعلى")
+                head += " " + self.say(f"The {x.label} is out of stock; its last listed price was {self.money(diff)} {word}.",
+                                       f"{x.label} غير متوفر، وآخر سعر معروض له {word} بـ{self.money(diff)}.")
+        else:
+            names = self.say(" or ", " أو ").join(x.label for x in pair)
+            head = self.say(f"Neither {names} is in stock right now.", f"لا يتوفر حالياً {names}.")
+        return "\n".join([head] + lines)
 
     def value_verdict(self, fast: Model, slow: Model, offers: dict, lead: int) -> str:
         a, b = offers[fast], offers[slow]
