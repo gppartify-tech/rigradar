@@ -273,7 +273,7 @@ Wrong passwords are limited to 10 per account and 30 per network address every 1
 ```bash
 cd backend
 createdb -U rigradar rigradar_test       # once (or set TEST_DATABASE_URL)
-pytest                                   # 187 tests
+pytest                                   # 188 tests
 ```
 
 They cover the three parsers (on real saved store pages), robots.txt rules, title normalisation and

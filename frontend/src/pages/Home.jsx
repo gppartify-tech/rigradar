@@ -185,36 +185,63 @@ function Categories() {
   );
 }
 
-function Deals({ deals }) {
+// A drop we recorded gets the discount badge. A store's own "was" price is only its claim,
+// so it is listed apart, attributed to the store and without a percentage.
+function DealRow({ deal }) {
+  const recorded = deal.kind === "price_drop";
+  return (
+    <li className="-mt-px border-t border-ink-200 md:odd:border-r dark:border-ink-800">
+      <Link to={`/product/${deal.product.id}`} className="flex h-full items-center gap-3 p-3 hover:bg-ink-50 sm:gap-4 sm:px-4 dark:hover:bg-ink-800">
+        <ProductImage src={deal.product.image_url} category={deal.product.category} className="h-16 w-16 shrink-0 rounded-lg p-1" />
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 text-sm font-semibold">{deal.product.name}</span>
+          <span className="mt-1 flex items-center gap-1.5 text-xs text-ink-500 dark:text-ink-400">
+            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: storeDot(deal.store) }} /> {deal.store.name}
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="price block text-xl">{formatPrice(deal.price)}</span>
+          <span className="block text-xs text-ink-500 dark:text-ink-400">
+            {recorded ? <><span className="sr-only">was </span><s>{formatPrice(deal.reference_price)}</s></> : `Store says was ${formatPrice(deal.reference_price)}`}
+          </span>
+        </span>
+        {recorded && (
+          <span className="tabular w-14 shrink-0 rounded-md bg-brand-600 py-1 text-center font-display text-sm font-bold text-white">
+            −{Math.round(deal.drop_pct)}%
+          </span>
+        )}
+      </Link>
+    </li>
+  );
+}
+
+function DealList({ title, note, deals }) {
   if (!deals.length) return null;
   return (
     <section className="container-page mt-16">
-      <SectionHeader title="Prices that just dropped" />
+      <SectionHeader title={title} />
+      <p className="mt-2 max-w-2xl text-sm text-ink-600 dark:text-ink-300">{note}</p>
       <ul className="card mt-5 grid overflow-hidden md:grid-cols-2">
-        {deals.map((deal) => (
-          <li key={deal.product.id} className="-mt-px border-t border-ink-200 md:odd:border-r dark:border-ink-800">
-            <Link to={`/product/${deal.product.id}`} className="flex h-full items-center gap-3 p-3 hover:bg-ink-50 sm:gap-4 sm:px-4 dark:hover:bg-ink-800">
-              <ProductImage src={deal.product.image_url} category={deal.product.category} className="h-16 w-16 shrink-0 rounded-lg p-1" />
-              <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 text-sm font-semibold">{deal.product.name}</span>
-                <span className="mt-1 flex items-center gap-1.5 text-xs text-ink-500 dark:text-ink-400">
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: storeDot(deal.store) }} /> {deal.store.name}
-                </span>
-              </span>
-              <span className="shrink-0 text-right">
-                <span className="price block text-xl">{formatPrice(deal.price)}</span>
-                <span className="block text-xs text-ink-500 dark:text-ink-400">
-                  <span className="sr-only">was </span><s>{formatPrice(deal.reference_price)}</s>
-                </span>
-              </span>
-              <span className="tabular w-14 shrink-0 rounded-md bg-brand-600 py-1 text-center font-display text-sm font-bold text-white">
-                −{Math.round(deal.drop_pct)}%
-              </span>
-            </Link>
-          </li>
-        ))}
+        {deals.map((deal) => <DealRow key={deal.product.id} deal={deal} />)}
       </ul>
     </section>
+  );
+}
+
+function Deals({ deals }) {
+  return (
+    <>
+      <DealList
+        title="Prices that just dropped"
+        note="Drops we recorded ourselves in the last 14 days."
+        deals={deals.filter((d) => d.kind === "price_drop")}
+      />
+      <DealList
+        title="On sale at the stores"
+        note="The earlier price is the store's own claim. We haven't checked it."
+        deals={deals.filter((d) => d.kind === "store_sale")}
+      />
+    </>
   );
 }
 

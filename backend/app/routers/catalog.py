@@ -258,7 +258,10 @@ def similar_products(product_id: int, limit: int = Query(8, le=20), db: Session 
 
 @router.get("/deals", response_model=list[DealOut])
 def deals(limit: int = Query(12, le=50), category: str | None = None, db: Session = Depends(get_db)):
-    """Biggest discounts: our own tracked drops (last 14 days) + the stores' sale prices."""
+    """Price drops we recorded ourselves (last 14 days), then the stores' own sale prices.
+
+    A store's "was" price is only its claim, so it never outranks or replaces a drop we saw happen.
+    """
     since = datetime.now(UTC) - timedelta(days=14)
     stmt = (
         select(Offer)
@@ -273,16 +276,15 @@ def deals(limit: int = Query(12, le=50), category: str | None = None, db: Sessio
         stmt = stmt.where(Offer.category == category)
     candidates = []
     for offer in db.scalars(stmt):
-        options = []
-        if offer.previous_price and offer.previous_price > offer.price and offer.price_changed_at and offer.price_changed_at >= since:
-            options.append(("price_drop", offer.previous_price))
-        if offer.old_price and offer.old_price > offer.price:
-            options.append(("store_sale", offer.old_price))
-        kind, ref = max(options, key=lambda kr: kr[1])
-        pct = float((ref - offer.price) / ref * 100)
-        if pct >= 2:
-            candidates.append((pct, kind, ref, offer))
-    candidates.sort(key=lambda c: c[0], reverse=True)
+        recorded = offer.price_changed_at is not None and offer.price_changed_at >= since
+        for kind, ref in (("price_drop", offer.previous_price if recorded else None), ("store_sale", offer.old_price)):
+            if not ref or ref <= offer.price:
+                continue
+            pct = float((ref - offer.price) / ref * 100)
+            if pct >= 2:
+                candidates.append((pct, kind, ref, offer))
+                break
+    candidates.sort(key=lambda c: (c[1] != "price_drop", -c[0]))
     out, seen = [], set()
     for pct, kind, ref, offer in candidates:
         if offer.product_id in seen:
